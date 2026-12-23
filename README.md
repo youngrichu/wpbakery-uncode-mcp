@@ -165,3 +165,7 @@ Claude Desktop support for remote MCP servers may differ from Claude Code. This 
 2. Use `get-theme-option-path` to inspect the exact nested value before changing it.
 3. Use `update-theme-option-path` for targeted nested changes (set `create_missing=true` only when needed).
 4. Use `upsert-theme-css-block` for CSS sections you want to maintain over time without overwriting everything.
+
+## License
+
+GPL-2.0-or-later. See [LICENSE](LICENSE).

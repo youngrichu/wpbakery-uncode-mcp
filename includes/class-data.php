@@ -637,7 +637,7 @@ class WPBakery_Uncode_MCP_Data {
 
 		$pattern = '/' . preg_quote( $start, '/' ) . '.*?' . preg_quote( $end, '/' ) . '/s';
 		if ( preg_match( $pattern, $existing ) ) {
-			$next = (string) preg_replace( $pattern, $block, $existing, 1 );
+			$next = (string) preg_replace_callback( $pattern, static fn() => $block, $existing, 1 );
 		} else {
 			$next = trim( $existing . "\n\n" . $block );
 		}
@@ -1378,7 +1378,7 @@ class WPBakery_Uncode_MCP_Data {
 			$block    = $start . "\n" . trim( (string) $settings['custom_css'] ) . "\n" . $end;
 			$pattern  = '/' . preg_quote( $start, '/' ) . '.*?' . preg_quote( $end, '/' ) . '/s';
 			if ( preg_match( $pattern, $existing ) ) {
-				$next['uncode_custom_css'] = (string) preg_replace( $pattern, $block, $existing, 1 );
+				$next['uncode_custom_css'] = (string) preg_replace_callback( $pattern, static fn() => $block, $existing, 1 );
 			} else {
 				$next['uncode_custom_css'] = trim( $existing . "\n\n" . $block );
 			}
