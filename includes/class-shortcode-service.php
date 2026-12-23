@@ -30,12 +30,13 @@ class WPBakery_Uncode_MCP_Shortcode_Service {
 				return $shortcode . "\n" . $content;
 			case 'before_anchor':
 				if ( '' !== $anchor && false !== strpos( $content, $anchor ) ) {
-					return preg_replace( '/' . preg_quote( $anchor, '/' ) . '/', $shortcode . "\n" . $anchor, $content, 1 ) ?: $content;
+					// Plain string insert: a regex replacement would read "$50" as a backreference.
+					return substr_replace( $content, $shortcode . "\n", strpos( $content, $anchor ), 0 );
 				}
 				return $shortcode . "\n" . $content;
 			case 'after_anchor':
 				if ( '' !== $anchor && false !== strpos( $content, $anchor ) ) {
-					return preg_replace( '/' . preg_quote( $anchor, '/' ) . '/', $anchor . "\n" . $shortcode, $content, 1 ) ?: $content;
+					return substr_replace( $content, "\n" . $shortcode, strpos( $content, $anchor ) + strlen( $anchor ), 0 );
 				}
 				return $content . "\n" . $shortcode;
 			case 'append':

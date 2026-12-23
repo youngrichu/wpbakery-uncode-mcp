@@ -2,11 +2,12 @@
 /**
  * Plugin Name:       MCP Tools for WPBakery + Uncode
  * Description:       Extends the WordPress MCP Adapter to expose WPBakery and Uncode editing actions as MCP tools for AI agents.
- * Version:           0.2.1
+ * Version:           0.2.2
  * Requires at least: 6.9
  * Tested up to:      6.9
  * Requires PHP:      8.0
- * Author:            Local
+ * Author:            Habtamu Endalamaw
+ * Author URI:        https://github.com/youngrichu
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       wpbakery-uncode-mcp
@@ -16,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.2.1' );
+define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.2.2' );
 define( 'WPBAKERY_UNCODE_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_BASENAME', plugin_basename( __FILE__ ) );
