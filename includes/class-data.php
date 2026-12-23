@@ -110,12 +110,13 @@ class WPBakery_Uncode_MCP_Data {
 			return $raw_check;
 		}
 
+		// WordPress unslashes post and meta input on save, so slash it first to keep backslashes.
 		$post_id = wp_insert_post(
 			array(
-				'post_title'   => $title,
+				'post_title'   => wp_slash( $title ),
 				'post_status'  => $status,
 				'post_type'    => $post_type,
-				'post_content' => wp_kses_post( $content ),
+				'post_content' => wp_slash( wp_kses_post( $content ) ),
 			),
 			true
 		);
@@ -168,7 +169,7 @@ class WPBakery_Uncode_MCP_Data {
 		$result = wp_update_post(
 			array(
 				'ID'           => $post_id,
-				'post_content' => $next,
+				'post_content' => wp_slash( $next ),
 			),
 			true
 		);
@@ -249,7 +250,7 @@ class WPBakery_Uncode_MCP_Data {
 			}
 
 			$value = $this->sanitize_meta_value( $raw_value );
-			update_post_meta( $post_id, $key, $value );
+			update_post_meta( $post_id, $key, wp_slash( $value ) );
 			$updated[] = $key;
 		}
 

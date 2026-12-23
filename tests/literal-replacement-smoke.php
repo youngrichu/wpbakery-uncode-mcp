@@ -29,6 +29,36 @@ function update_option( $name, $value ): bool {
 	$GLOBALS['test_options'][ $name ] = $value;
 	return true;
 }
+
+// Post storage that unslashes on save, as WordPress does.
+$GLOBALS['test_posts'] = array( 7 => (object) array( 'post_content' => '' ) );
+$GLOBALS['test_meta']  = array();
+function wp_slash( $value ) {
+	return is_array( $value ) ? array_map( 'wp_slash', $value ) : ( is_string( $value ) ? addslashes( $value ) : $value );
+}
+function wp_unslash( $value ) {
+	return is_array( $value ) ? array_map( 'wp_unslash', $value ) : ( is_string( $value ) ? stripslashes( $value ) : $value );
+}
+function wp_kses_post( $content ): string {
+	return (string) $content;
+}
+function sanitize_text_field( $text ): string {
+	return trim( (string) $text );
+}
+function current_user_can(): bool {
+	return true;
+}
+function get_post( $id ) {
+	return $GLOBALS['test_posts'][ $id ] ?? null;
+}
+function wp_update_post( array $post ): int {
+	$GLOBALS['test_posts'][ $post['ID'] ]->post_content = wp_unslash( $post['post_content'] );
+	return $post['ID'];
+}
+function update_post_meta( $id, $key, $value ): bool {
+	$GLOBALS['test_meta'][ $id ][ $key ] = wp_unslash( $value );
+	return true;
+}
 class WP_Error {
 	public function __construct( public string $code = '', public string $message = '' ) {}
 }
@@ -56,15 +86,28 @@ check_same( 'after_anchor keeps text', "[vc_row]\n" . $text . 'A[/vc_row][vc_row
 check_same( 'missing anchor falls back to prepend', $text . "\n" . $page, $service->insert_shortcode( $page, $text, 'before_anchor', '[nope]' ) );
 check_same( 'missing anchor falls back to append', $page . "\n" . $text, $service->insert_shortcode( $page, $text, 'after_anchor', '[nope]' ) );
 
-$css  = '.price::before { content: "\2014 $10"; }';
 $data = ( new ReflectionClass( 'WPBakery_Uncode_MCP_Data' ) )->newInstanceWithoutConstructor();
+
+// Different CSS per step, so the second save has to replace the first block.
+$css_steps = array(
+	'first save' => '.price::before { content: "\2014 $10"; }',
+	'update'     => '.price::after { content: "\2022 $20"; }',
+);
 $GLOBALS['test_options']['uncode_theme_options'] = array( 'uncode_custom_css' => 'a{}' );
-foreach ( array( 'first save', 'update' ) as $step ) {
+foreach ( $css_steps as $step => $css ) {
 	$result = $data->upsert_theme_css_block( 'prices', $css, 'uncode_theme_options' );
 	check_same( "css block {$step} succeeds", true, is_array( $result ) && $result['success'] );
 	$saved = $GLOBALS['test_options']['uncode_theme_options']['uncode_custom_css'];
 	check_same( "css block {$step} keeps text", "a{}\n\n/* MCP-BLOCK:prices:START */\n{$css}\n/* MCP-BLOCK:prices:END */", $saved );
 }
+
+$data->update_page_content( 7, $text, 'replace' );
+check_same( 'page save keeps backslashes', $text, $GLOBALS['test_posts'][7]->post_content );
+$data->update_page_content( 7, 'more', 'append' );
+check_same( 'append keeps existing backslashes', $text . "\nmore", $GLOBALS['test_posts'][7]->post_content );
+
+$data->update_uncode_meta( 7, array( '_uncode_note' => 'C:\1 $50' ) );
+check_same( 'meta save keeps backslashes', 'C:\1 $50', $GLOBALS['test_meta'][7]['_uncode_note'] ?? null );
 
 if ( $failed ) {
 	exit( 1 );
