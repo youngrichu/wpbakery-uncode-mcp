@@ -139,6 +139,11 @@ $r = $save( array( 'menu' => (string) $id, 'changes' => array( array( 'action' =
 mcp_check( 'nothing to do', true === ( $r['unchanged'] ?? false ), $r );
 mcp_check( 'none of that wrote anything', $plain( $before ) === $plain( $raw( $id ) ) );
 
+$save( array( 'menu' => (string) $id, 'changes' => array( array( 'action' => 'add', 'title' => 'Top', 'url' => '/top', 'position' => 0 ) ) ) );
+$orders = array_map( static fn( $item ) => (int) $item[3], $raw( $id ) );
+mcp_check( 'an item added at the top counts from 1', 'Top' === $items( $id )[0]['title'] && 1 === min( $orders ) && 6 === count( array_unique( $orders ) ), $orders );
+$menus::undo( array( 'menu' => (string) $id ) );
+
 // Ten steps back, and no more.
 for ( $n = 1; $n <= 12; $n++ ) {
 	$save( array( 'menu' => (string) $id, 'changes' => array( array( 'action' => 'edit', 'item_id' => $i_contact, 'title' => "C$n" ) ) ) );

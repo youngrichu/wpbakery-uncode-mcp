@@ -541,7 +541,7 @@ class WPBakery_Uncode_MCP_Menus {
 		$orders = array_column( $state, 'order' );
 		$sorted = $orders;
 		sort( $sorted );
-		if ( array_keys( $first ) !== array_keys( $state ) && ( $orders !== $sorted || count( array_unique( $orders ) ) !== count( $orders ) ) ) {
+		if ( array_keys( $first ) !== array_keys( $state ) && ( $orders !== $sorted || ( $sorted && $sorted[0] < 1 ) || count( array_unique( $orders ) ) !== count( $orders ) ) ) {
 			$order = 0;
 			foreach ( $state as $id => $data ) {
 				$state[ $id ]['order'] = ++$order;
