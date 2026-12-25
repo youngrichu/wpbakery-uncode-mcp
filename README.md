@@ -22,75 +22,54 @@ A WordPress plugin that extends the WordPress MCP Adapter to expose WPBakery and
 - [WordPress MCP Adapter](https://github.com/WordPress/mcp-adapter) active
 - WordPress Abilities API (`wp_register_ability`) available (WP 6.9+)
 
-## How Authentication Works
-
-- This plugin does **not** create a custom auth layer.
-- AI clients authenticate to WordPress MCP endpoint using **Basic Auth + WordPress Application Password**.
-- Requests execute with the permissions of that WordPress user (for example `manage_options`, `edit_posts`).
-- WordPress MCP Adapter handles MCP transport/session behavior.
-
 ## Install
 
 1. Copy this plugin folder into `wp-content/plugins/wpbakery-uncode-mcp`.
-2. Activate **MCP Tools for WPBakery + Uncode**.
-3. Ensure WPBakery and MCP Adapter are active.
-4. Create an Application Password in **Users > Profile > Application Passwords**.
+2. Activate WPBakery Page Builder, WordPress MCP Adapter and **MCP Tools for WPBakery + Uncode**.
 
-Endpoint:
+On WordPress multisite, activate this plugin for the whole network. Logins are shared between the sites, and the plugin has to be active everywhere to limit them.
 
-`https://your-site.com/wp-json/mcp/wpbakery-uncode-mcp-server`
+## Connect an AI app
 
-Admin panel:
-- Go to `Settings > WPBakery MCP`
-- `Connection` tab: generate connection details for Codex, Claude Code, Cursor, and similar clients
-- `Tools` tab: enable/disable individual MCP tools
+1. Open `Settings > WPBakery MCP`.
+2. Pick your app and click **Connect**. The page creates a login, tests it and shows what to paste into the app. It is shown only once.
+3. Paste it, then restart the app.
 
-## Setup Tour
+| App | What you get |
+|---|---|
+| Claude Code | A `claude mcp add` command. Run it in the folder where you work on that site |
+| Claude Desktop / web | Steps for a custom connector. The site must be public, on HTTPS and the standard port |
+| Cursor | JSON for `.cursor/mcp.json` |
+| Codex | TOML for `~/.codex/config.toml` |
+| Other | JSON that most apps accept |
 
-1. Activate WPBakery Page Builder, WordPress MCP Adapter, and this plugin.
-2. Create a WordPress Application Password for the user account you want AI to act as.
-3. Open `Settings > WPBakery MCP > Connection`.
-4. Enter username + application password and click **Generate**.
-5. Use the generated instructions that match your client:
-   - Codex/Cursor: paste the generated JSON into the MCP config those apps expect.
-   - Claude Code: run the generated `claude mcp add --transport http ... --header ...` command.
-6. Reconnect/restart the AI client and confirm MCP tools are visible.
+Each site gets its own name in the app, such as `example-com`.
 
-## Codex / Cursor (HTTP JSON)
+If the test fails, the page says why. Common causes:
 
-```json
-{
-  "mcpServers": {
-    "wpbakery-uncode-mcp": {
-      "type": "http",
-      "url": "https://your-site.com/wp-json/mcp/wpbakery-uncode-mcp-server",
-      "headers": {
-        "Authorization": "Basic BASE64_ENCODED_CREDENTIALS"
-      }
-    }
-  }
-}
-```
+- **Wordfence** switches off WordPress Application Passwords. Turn off "Disable WordPress application passwords" under All Options > Brute Force Protection.
+- **A staging password** in front of the site. Tick the box on the page and enter it. It is not saved.
+- **A host that removes the `Authorization` header.** The page switches to `X-WP-Authorization` by itself.
 
-## Claude Code (recommended)
+## What a connection can do
 
-Claude Code works best with its official CLI registration flow:
+- It works as the administrator who clicked Connect, with every tool that is on in the Tools tab.
+- It is a WordPress Application Password that works only on this plugin's address, not on the rest of the WordPress API or XML-RPC.
+- AI apps are told to warn you and get a yes before changing the whole site or publishing. This is guidance to the AI, not a block. Snapshots and undo are the safety net.
+- **Disconnect** stops it at once. Deactivating the plugin removes every connection; updating does not. Deactivate the plugin before deleting its files by hand, or its logins stay behind without the limit.
 
-```bash
-claude mcp add --transport http wpbakery-uncode-mcp \
-  https://your-site.com/wp-json/mcp/wpbakery-uncode-mcp-server \
-  --header "Authorization: Basic BASE64_ENCODED_CREDENTIALS"
-```
+## Set up by hand
 
-Then restart Claude Code and confirm the MCP tools appear.
+`Set up by hand` on the same page builds the same text from an Application Password you made yourself. Such a password works on all of WordPress, not only this plugin.
 
-## Stdio Proxy (optional)
+Address: `https://your-site.com/wp-json/mcp/wpbakery-uncode-mcp-server`
+
+Apps that can only start a local program can use the included proxy:
 
 ```json
 {
   "mcpServers": {
-    "wpbakery-uncode-mcp": {
-      "type": "stdio",
+    "example-com": {
       "command": "node",
       "args": ["/path/to/wp-content/plugins/wpbakery-uncode-mcp/bin/mcp-proxy.mjs"],
       "env": {
@@ -102,10 +81,6 @@ Then restart Claude Code and confirm the MCP tools appear.
   }
 }
 ```
-
-## Claude Desktop
-
-Claude Desktop support for remote MCP servers may differ from Claude Code. This plugin uses Basic Auth with a custom `Authorization` header, so the most reliable setup today is Claude Code, Codex, Cursor, or another MCP client that supports custom HTTP headers for remote servers.
 
 ## MCP Tools
 
@@ -177,7 +152,7 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 
 ## Tests
 
-- `for t in tests/*-smoke.php; do php "$t"; done` needs no WordPress.
+- `for t in tests/*-smoke.php; do php "$t"; done` needs no WordPress. Neither does `node tests/client-setup-test.cjs`.
 - `tests/run-site-tests.sh` runs inside a local Uncode site through WP-CLI. Set `MCP_TEST_WP` to your `wp` command. It refuses to run unless `WP_ENVIRONMENT_TYPE` is `local`.
 
 ## Notes for Uncode

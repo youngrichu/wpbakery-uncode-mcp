@@ -69,7 +69,7 @@ class WPBakery_Uncode_MCP_Admin {
 			return;
 		}
 
-		wp_add_inline_style( 'wp-admin', '.wpbakery-uncode-mcp-wrap .card{max-width:none}.wpbakery-uncode-mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.wpbakery-uncode-mcp-code{white-space:pre;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px}.wpbakery-uncode-mcp-kv{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center}.wpbakery-uncode-mcp-tool{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wpbakery-uncode-mcp-tool:last-child{border-bottom:none}.wpbakery-uncode-mcp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row input{flex:1 1 280px}.wpbakery-uncode-mcp-warning{margin-top:12px;padding:12px 14px;border-left:4px solid #b45309;background:#fff7ed;color:#7c2d12;border-radius:6px}.wpbakery-uncode-mcp-wrap .card{padding:16px;margin-top:12px}.wpbakery-uncode-mcp-apps{display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0}.wpbakery-uncode-mcp-code.is-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}' );
+		wp_add_inline_style( 'wp-admin', '.wpbakery-uncode-mcp-wrap .card{max-width:none}.wpbakery-uncode-mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.wpbakery-uncode-mcp-code{white-space:pre;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px}.wpbakery-uncode-mcp-kv{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center}.wpbakery-uncode-mcp-tool{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wpbakery-uncode-mcp-tool:last-child{border-bottom:none}.wpbakery-uncode-mcp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row input{flex:1 1 280px}.wpbakery-uncode-mcp-warning{margin-top:12px;padding:12px 14px;border-left:4px solid #b45309;background:#fff7ed;color:#7c2d12;border-radius:6px}.wpbakery-uncode-mcp-scroll{overflow-x:auto}.wpbakery-uncode-mcp-wrap [hidden]{display:none}.wpbakery-uncode-mcp-wrap .card{padding:16px;margin-top:12px}.wpbakery-uncode-mcp-apps{display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0}@media(max-width:600px){.wpbakery-uncode-mcp-kv{grid-template-columns:1fr}}.wpbakery-uncode-mcp-wrap .card{min-width:0;box-sizing:border-box}.wpbakery-uncode-mcp-code.is-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}' );
 
 		wp_enqueue_script( 'wumcp-client-setup', WPBAKERY_UNCODE_MCP_URL . 'assets/client-setup.js', array(), WPBAKERY_UNCODE_MCP_VERSION, true );
 		wp_enqueue_script( 'wumcp-connect', WPBAKERY_UNCODE_MCP_URL . 'assets/connect.js', array( 'wumcp-client-setup' ), WPBAKERY_UNCODE_MCP_VERSION, true );
@@ -198,7 +198,8 @@ class WPBakery_Uncode_MCP_Admin {
 	public function handle_disconnect(): void {
 		check_ajax_referer( 'wumcp_connections' );
 		$done = WPBakery_Uncode_MCP_Connections::disconnect( absint( $_POST['user_id'] ?? 0 ), sanitize_text_field( wp_unslash( $_POST['uuid'] ?? '' ) ) );
-		if ( is_wp_error( $done ) ) {
+		// Already gone is what was asked for.
+		if ( is_wp_error( $done ) && 'connection_not_found' !== $done->get_error_code() ) {
 			wp_send_json_error( array( 'message' => $done->get_error_message() ) );
 		}
 		wp_send_json_success();
@@ -252,7 +253,7 @@ class WPBakery_Uncode_MCP_Admin {
 		?>
 		<div class="card">
 			<h2><?php esc_html_e( 'Connections', 'wpbakery-uncode-mcp' ); ?></h2>
-			<table class="widefat striped" id="wumcp-connections" <?php echo $connections ? '' : 'hidden'; ?>>
+			<div class="wpbakery-uncode-mcp-scroll"><table class="widefat striped" id="wumcp-connections" <?php echo $connections ? '' : 'hidden'; ?>>
 				<thead><tr>
 					<th scope="col"><?php esc_html_e( 'Name', 'wpbakery-uncode-mcp' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Works as', 'wpbakery-uncode-mcp' ); ?></th>
@@ -267,7 +268,7 @@ class WPBakery_Uncode_MCP_Admin {
 					}
 					?>
 				</tbody>
-			</table>
+			</table></div>
 			<p id="wumcp-no-connections" <?php echo $connections ? 'hidden' : ''; ?>><?php esc_html_e( 'No AI app is connected yet.', 'wpbakery-uncode-mcp' ); ?></p>
 			<p class="description"><?php esc_html_e( 'Turning this plugin off removes every connection. Passwords you made by hand are not listed and are not removed.', 'wpbakery-uncode-mcp' ); ?></p>
 		</div>

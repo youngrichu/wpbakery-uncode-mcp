@@ -192,7 +192,7 @@
 			connect.disabled = true;
 			try {
 				const made = await post( 'wumcp_connect', { name: nameField.value } );
-				$( 'wumcp-connections' ).tBodies[ 0 ].prepend( document.createRange().createContextualFragment( made.row ) );
+				$( 'wumcp-connections' ).tBodies[ 0 ].insertAdjacentHTML( 'afterbegin', made.row );
 				showList();
 				result.dataset.uuid = made.uuid;
 				await check( made, app );
