@@ -95,6 +95,8 @@ function wpbakery_uncode_mcp_register_ability( string $name, array $args ) {
 }
 
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-tool-catalog.php';
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-connections.php';
+WPBakery_Uncode_MCP_Connections::register_hooks();
 
 /**
  * Whether an MCP tool is enabled via admin settings.
