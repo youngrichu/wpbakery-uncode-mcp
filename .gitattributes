@@ -1,6 +1,7 @@
 # Left out of the plugin zip (bin/build-zip.sh). WP Hub runs on the owner's Mac.
 /hub export-ignore
 /tests export-ignore
+/docs export-ignore
 /bin/build-zip.sh export-ignore
 /bin/release.mjs export-ignore
 /composer.json export-ignore

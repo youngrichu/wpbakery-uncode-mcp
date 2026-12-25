@@ -20,13 +20,8 @@
 			const [ first, ...extra ] = pairs( headers );
 			if ( ! first ) {
 				return {
-					intro: 'Add this site as a custom connector in Claude.',
-					text: [
-						'1. In Claude, open the connectors page, click "+ Add", then "Add custom connector".',
-						`2. Name it ${ name } and enter this address:`,
-						`   ${ endpoint }`,
-						'3. Click "Add", then "Connect". Log in to WordPress in the window that opens, and click "Allow".',
-					].join( '\n' ),
+					intro: 'In Claude, open Customize > Connectors, click "+ Add", then "Add custom connector". Paste this address and click "Continue". For "Sign-in method", choose "OAuth", then click "Add" and "Connect". Log in to WordPress in the browser and click "Allow".',
+					text: endpoint,
 				};
 			}
 			const lines = [

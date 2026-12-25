@@ -34,6 +34,6 @@ for (const good of ['https://example.com/wp-json/x', 'https://172.217.1.1/', 'ht
 }
 const plain = build('claude-code', { ...site, headers: {} });
 assert.strictEqual(plain.text, `claude mcp add --transport http --scope user example-com "${site.endpoint}"\nclaude mcp login example-com`);
-const signIn = build('claude-desktop', { ...site, headers: {} }).text;
-assert(signIn.includes(site.endpoint) && signIn.includes('"Allow"') && !signIn.includes('API key'));
+const signIn = build('claude-desktop', { ...site, headers: {} });
+assert(signIn.text === site.endpoint && signIn.intro.includes('"Allow"') && !signIn.intro.includes('API key'));
 console.log('client-setup-test: ok');

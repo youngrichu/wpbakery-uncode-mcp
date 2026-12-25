@@ -261,10 +261,11 @@ class WPBakery_Uncode_MCP_Admin {
 			<?php endif; ?>
 			<?php if ( $on ) : ?>
 				<p><strong><?php esc_html_e( 'Browser sign-in is on.', 'wpbakery-uncode-mcp' ); ?></strong></p>
-				<h3>Claude Code</h3>
-				<div class="wumcp-address" data-app="claude-code"></div>
 				<h3>Claude Desktop / web</h3>
 				<div class="wumcp-address" data-app="claude-desktop"></div>
+				<h3>Claude Code</h3>
+				<div class="wumcp-address" data-app="claude-code"></div>
+				<p><a href="<?php echo esc_url( WPBakery_Uncode_MCP_Updates::REPO . '/blob/main/docs/user-guide.md' ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Guide for the people who will use it', 'wpbakery-uncode-mcp' ); ?></a></p>
 				<p class="description"><?php esc_html_e( 'Tested with Claude Code. Claude Desktop, web and phone follow the same rules but have not been tested yet. For other apps, use the Connect button below.', 'wpbakery-uncode-mcp' ); ?></p>
 			<?php endif; ?>
 			<?php if ( $on || '' === $reason ) : ?>
