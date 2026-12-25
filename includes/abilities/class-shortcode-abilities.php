@@ -259,7 +259,7 @@ class WPBakery_Uncode_MCP_Shortcode_Abilities {
 			return $result;
 		}
 
-		return array(
+		return $this->data->describe_page( $post_id ) + array(
 			'success' => true,
 			'post_id' => $post_id,
 		);
@@ -288,7 +288,7 @@ class WPBakery_Uncode_MCP_Shortcode_Abilities {
 			return $result;
 		}
 
-		return array(
+		return $this->data->describe_page( $post_id ) + array(
 			'success' => true,
 			'removed' => ! empty( $operation['removed'] ),
 			'post_id' => $post_id,

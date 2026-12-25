@@ -42,6 +42,10 @@ class WPBakery_Uncode_MCP_Ability_Registrar {
 		$pages->register();
 		$this->ability_names = array_merge( $this->ability_names, $pages->get_ability_names() );
 
+		$publish = new WPBakery_Uncode_MCP_Publish_Abilities( $this->data );
+		$publish->register();
+		$this->ability_names = array_merge( $this->ability_names, $publish->get_ability_names() );
+
 		$content = new WPBakery_Uncode_MCP_Content_Abilities( $this->data );
 		$content->register();
 		$this->ability_names = array_merge( $this->ability_names, $content->get_ability_names() );

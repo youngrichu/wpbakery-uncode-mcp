@@ -73,7 +73,7 @@ class WPBakery_Uncode_MCP_Page_Abilities {
 					'type'       => 'object',
 					'properties' => array(
 						'title'       => array( 'type' => 'string' ),
-						'status'      => array( 'type' => 'string', 'enum' => array( 'draft', 'publish', 'private', 'pending' ) ),
+						'status'      => array( 'type' => 'string', 'enum' => array( 'draft', 'pending' ) ),
 						'post_type'   => array( 'type' => 'string', 'enum' => array( 'page', 'post' ) ),
 						'template'    => array( 'type' => 'string' ),
 						'content'     => array( 'type' => 'string' ),

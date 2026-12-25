@@ -170,6 +170,7 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
 
+		$content = (string) get_post( $this->pages->read_target( $post_id ) )->post_content;
 		$payload = array(
 			'post_id'       => $post->ID,
 			'post_type'     => $post->post_type,
@@ -177,17 +178,16 @@ class WPBakery_Uncode_MCP_Data {
 			'title'         => get_the_title( $post ),
 			'slug'          => $post->post_name,
 			'edit_url'      => get_edit_post_link( $post->ID, 'raw' ) ?: '',
-			'preview_url'   => get_permalink( $post->ID ) ?: '',
-			'content_raw'   => (string) $post->post_content,
-			'has_wpbakery'  => $this->is_wpbakery_content( $post->post_content ),
+			'content_raw'   => $content,
+			'has_wpbakery'  => $this->is_wpbakery_content( $content ),
 			'uncode_theme'  => wpbakery_uncode_mcp_is_uncode_active(),
 		);
 
 		if ( $include_rendered ) {
-			$payload['content_rendered'] = apply_filters( 'the_content', $post->post_content );
+			$payload['content_rendered'] = apply_filters( 'the_content', $content );
 		}
 
-		return $payload;
+		return array_merge( $payload, $this->pages->describe( $post_id ) );
 	}
 
 	/**
@@ -204,7 +204,7 @@ class WPBakery_Uncode_MCP_Data {
 		if ( ! $post || 'revision' === $post->post_type ) {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
-		$parsed = $this->content_tree->parse( (string) $post->post_content );
+		$parsed = $this->content_tree->parse( (string) get_post( $this->pages->read_target( $post_id ) )->post_content );
 		$nodes  = $this->content_tree->assign_paths( $parsed['nodes'] );
 		if ( '' !== $path ) {
 			$found = $this->content_tree->node_at( $nodes, $path );
@@ -213,7 +213,7 @@ class WPBakery_Uncode_MCP_Data {
 			}
 			$nodes = array( $found );
 		}
-		return array(
+		return $this->pages->describe( $post_id ) + array(
 			'post_id'  => $post_id,
 			'tree'     => $this->content_tree->summarize( $nodes, $depth, $full ),
 			'warnings' => $parsed['warnings'],
@@ -233,6 +233,7 @@ class WPBakery_Uncode_MCP_Data {
 		if ( ! $post || 'revision' === $post->post_type ) {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
+		$post   = get_post( $this->pages->read_target( $post_id ) );
 		$result = $this->content_tree->apply( (string) $post->post_content, $ops );
 		if ( ! $result['ok'] ) {
 			return new WP_Error( $result['code'], $result['message'] );
@@ -253,12 +254,16 @@ class WPBakery_Uncode_MCP_Data {
 				$result['content'],
 				current_user_can( 'unfiltered_html' )
 			);
-			$saved  = $this->pages->save_content( $post_id, $stored );
+			$target = $this->pages->edit_target( $post_id );
+			if ( is_wp_error( $target ) ) {
+				return $target;
+			}
+			$saved  = $this->pages->save_content( $target, $stored );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
 		}
-		return array(
+		return $this->pages->describe( $post_id ) + array(
 			'success'  => true,
 			'dry_run'  => $dry_run,
 			'post_id'  => $post_id,
@@ -266,6 +271,34 @@ class WPBakery_Uncode_MCP_Data {
 			'tree'     => $this->content_tree->summarize( $result['nodes'], 3, false ),
 			'warnings' => $result['warnings'],
 		);
+	}
+
+	/**
+	 * Whether a page has changes waiting, and where to look at it.
+	 */
+	public function describe_page( int $post_id ): array {
+		return $this->pages->describe( $post_id );
+	}
+
+	/**
+	 * @return array|WP_Error
+	 */
+	public function publish_page( int $post_id ) {
+		return $this->pages->publish( $post_id );
+	}
+
+	/**
+	 * @return array|WP_Error
+	 */
+	public function discard_page_changes( int $post_id ) {
+		return $this->pages->discard( $post_id );
+	}
+
+	/**
+	 * @return array|WP_Error
+	 */
+	public function undo_last_publish( int $post_id ) {
+		return $this->pages->undo( $post_id );
 	}
 
 	/**
@@ -286,20 +319,13 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'missing_title', __( 'The title parameter is required.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		if ( ! in_array( $status, array( 'draft', 'publish', 'private', 'pending' ), true ) ) {
+		// Going live is a separate step: publish-page.
+		if ( ! in_array( $status, array( 'draft', 'pending' ), true ) ) {
 			$status = 'draft';
 		}
 
 		if ( ! in_array( $post_type, array( 'page', 'post' ), true ) ) {
 			$post_type = 'page';
-		}
-
-		$type_object = get_post_type_object( $post_type );
-		if ( 'publish' === $status && $type_object && ! current_user_can( $type_object->cap->publish_posts ) ) {
-			$status = 'pending';
-		}
-		if ( 'private' === $status && $type_object && ! current_user_can( $type_object->cap->publish_posts ) ) {
-			$status = 'draft';
 		}
 
 		$raw_check = self::check_raw_elements( $content );
@@ -358,6 +384,12 @@ class WPBakery_Uncode_MCP_Data {
 			return $raw_check;
 		}
 
+		$target = $this->pages->edit_target( $post_id );
+		if ( is_wp_error( $target ) ) {
+			return $target;
+		}
+		$post = get_post( $target );
+
 		$incoming = wpbakery_uncode_mcp_content_for_storage( $content, current_user_can( 'unfiltered_html' ) );
 		$current  = (string) $post->post_content;
 
@@ -369,13 +401,13 @@ class WPBakery_Uncode_MCP_Data {
 			$next = $incoming;
 		}
 
-		$result = $this->pages->save_content( $post_id, $next );
+		$result = $this->pages->save_content( $target, $next );
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
 
-		return array(
+		return $this->pages->describe( $post_id ) + array(
 			'success'      => true,
 			'post_id'      => $post_id,
 			'content_size' => strlen( $next ),
@@ -395,6 +427,7 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
 
+		$source = $this->pages->read_target( $post_id );
 		if ( ! empty( $keys ) ) {
 			$values = array();
 			foreach ( $keys as $key ) {
@@ -402,7 +435,7 @@ class WPBakery_Uncode_MCP_Data {
 				if ( ! $this->is_allowed_uncode_meta_key( $key ) ) {
 					continue;
 				}
-				$values[ $key ] = get_post_meta( $post_id, $key, true );
+				$values[ $key ] = get_post_meta( $source, $key, true );
 			}
 
 			return array(
@@ -411,7 +444,7 @@ class WPBakery_Uncode_MCP_Data {
 			);
 		}
 
-		$all = get_post_meta( $post_id );
+		$all = get_post_meta( $source );
 		$out = array();
 		foreach ( $all as $key => $rows ) {
 			if ( ! $this->is_allowed_uncode_meta_key( $key ) ) {
@@ -439,6 +472,11 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
 
+		$target = $this->pages->edit_target( $post_id );
+		if ( is_wp_error( $target ) ) {
+			return $target;
+		}
+
 		$updated = array();
 		foreach ( $meta as $raw_key => $raw_value ) {
 			$key = sanitize_key( (string) $raw_key );
@@ -447,11 +485,11 @@ class WPBakery_Uncode_MCP_Data {
 			}
 
 			$value = $this->sanitize_meta_value( $raw_value );
-			update_post_meta( $post_id, $key, wp_slash( $value ) );
+			update_post_meta( $target, $key, wp_slash( $value ) );
 			$updated[] = $key;
 		}
 
-		return array(
+		return $this->pages->describe( $post_id ) + array(
 			'success'      => true,
 			'post_id'      => $post_id,
 			'updated_keys' => array_values( array_unique( $updated ) ),

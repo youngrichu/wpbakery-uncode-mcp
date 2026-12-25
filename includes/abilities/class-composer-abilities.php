@@ -137,7 +137,7 @@ class WPBakery_Uncode_MCP_Composer_Abilities {
 			return $result;
 		}
 
-		return array(
+		return $this->data->describe_page( $post_id ) + array(
 			'success' => true,
 			'post_id' => $post_id,
 		);

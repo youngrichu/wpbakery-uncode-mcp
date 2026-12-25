@@ -209,12 +209,14 @@ function wpbakery_uncode_mcp_init(): void {
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-theme-settings-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-composer-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-content-abilities.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-publish-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-ability-registrar.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-plugin.php';
 	if ( is_admin() ) {
 		require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/admin/class-admin.php';
 	}
 
+	WPBakery_Uncode_MCP_Page_Store::register_hooks();
 	WPBakery_Uncode_MCP_Plugin::instance();
 
 	if ( is_admin() && class_exists( 'WPBakery_Uncode_MCP_Admin' ) ) {
