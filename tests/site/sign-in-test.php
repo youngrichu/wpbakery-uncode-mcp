@@ -133,7 +133,7 @@ $fake  = static function ( $x, $args, $url ) use ( &$reply, &$calls ) {
 };
 add_filter( 'pre_http_request', $fake, 10, 3 );
 $fresh = static function () use ( $A, $id ) {
-	delete_transient( 'wumcp_app_' . md5( $id ) );
+	delete_transient( 'wumcp_app_' . hash( 'sha256', $id ) );
 	return $A::find( $id );
 };
 $got = $fresh();
@@ -159,7 +159,7 @@ foreach ( array( 'http://example.com/a', 'https://example.com', 'https://example
 	mcp_check( 'never asks ' . wp_json_encode( $bad ), is_wp_error( $A::find( $bad ) ) && ! $calls );
 }
 remove_filter( 'pre_http_request', $fake, 10 );
-delete_transient( 'wumcp_app_' . md5( $id ) );
+delete_transient( 'wumcp_app_' . hash( 'sha256', $id ) );
 
 $S::end_all();
 wp_delete_user( $editor );

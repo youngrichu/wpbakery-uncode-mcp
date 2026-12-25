@@ -122,7 +122,7 @@ class WPBakery_Uncode_MCP_Sign_In_Apps {
 			|| isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['port'] ) ) {
 			return null;
 		}
-		$key   = 'wumcp_app_' . md5( $id );
+		$key   = 'wumcp_app_' . hash( 'sha256', $id );
 		$about = get_transient( $key );
 		if ( ! is_array( $about ) ) {
 			$failed = new WP_Error( 'app_not_checked', sprintf( /* translators: %s: web address */ __( 'This site could not check the app at %s, so it cannot let it in. Try again in a few minutes. If it keeps happening, the host may be blocking outgoing requests.', 'wpbakery-uncode-mcp' ), $host ) );

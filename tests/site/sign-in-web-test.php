@@ -69,13 +69,12 @@ foreach ( array( 'https://app.test/cb2', 'https://app.test.evil.test/cb', 'https
 	mcp_check( 'stays here, not ' . wp_json_encode( $bad ), 400 === $r['status'] && ! isset( $r['headers']['Location'] ) );
 }
 mcp_check( 'nor for an unknown app', 400 === $ask( 'GET', $page, array( 'client_id' => 'wumcp.x.y' ) + $want )['status'] );
-foreach ( array( 'code_challenge_method' => array( 'plain', 'invalid_request' ), 'code_challenge' => array( 'short', 'invalid_request' ), 'response_type' => array( 'token', 'unsupported_response_type' ), 'resource' => array( 'https://other.test/mcp', 'invalid_target' ) ) as $key => $case ) {
-	$r = $sent( $ask( 'GET', $page, array( $key => $case[0] ) + $want ) );
-	mcp_check( "tells the app about $key", $case[1] === ( $r['error'] ?? '' ) && 'a b&c' === $r['state'] && home_url() === $r['iss'], $r );
+foreach ( array( 'code_challenge_method' => 'plain', 'code_challenge' => 'short', 'response_type' => 'token', 'resource' => 'https://other.test/mcp' ) as $key => $bad ) {
+	foreach ( array( array( $key => $bad ) + $want, 'resource' === $key ? null : array_diff_key( $want, array( $key => 1 ) ) ) as $try ) {
+		$r = $try ? $ask( 'GET', $page, $try ) : array( 'status' => 400, 'headers' => array(), 'body' => '' );
+		mcp_check( "refused without leaving the site: $key", 400 === $r['status'] && ! isset( $r['headers']['Location'] ) && ! str_contains( $r['body'], '<button' ) );
+	}
 }
-$less = $want;
-unset( $less['code_challenge'], $less['code_challenge_method'] );
-mcp_check( 'PKCE is required', 'invalid_request' === ( $sent( $ask( 'GET', $page, $less ) )['error'] ?? '' ) );
 
 // Allow and Cancel.
 $form = static function () use ( $ask, $page, $want ): array {

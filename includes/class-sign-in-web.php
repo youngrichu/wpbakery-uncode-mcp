@@ -242,18 +242,16 @@ class WPBakery_Uncode_MCP_Sign_In_Web {
 			$values += array( 'iss' => self::issuer() );
 			return self::go( $return_to . ( str_contains( $return_to, '?' ) ? '&' : '?' ) . http_build_query( $values, '', '&', PHP_QUERY_RFC3986 ) );
 		};
-		if ( 'code' !== ( $asked['response_type'] ?? '' ) ) {
-			return $back( array( 'error' => 'unsupported_response_type' ) );
-		}
-		if ( 'S256' !== ( $asked['code_challenge_method'] ?? '' ) || 1 !== preg_match( '/^[\w-]{43}$/D', $asked['code_challenge'] ?? '' ) ) {
-			return $back( array( 'error' => 'invalid_request', 'error_description' => 'PKCE with S256 is required.' ) );
+		// Anyone can describe an app, so nobody is sent to its address without a click, not even with an error.
+		if ( 'code' !== ( $asked['response_type'] ?? '' ) || 'S256' !== ( $asked['code_challenge_method'] ?? '' ) || 1 !== preg_match( '/^[\w-]{43}$/D', $asked['code_challenge'] ?? '' ) ) {
+			return self::problem( __( 'The app asked for a kind of sign-in this site does not offer. Update the app, or use the Connect button on the plugin\'s settings page.', 'wpbakery-uncode-mcp' ) );
 		}
 		if ( ! self::is_for_us( $asked ) ) {
-			return $back( array( 'error' => 'invalid_target' ) );
+			return self::problem( __( 'The app asked to sign in to a different site, so this was stopped. Check the address you gave the app.', 'wpbakery-uncode-mcp' ) );
 		}
 
 		// The nonce belongs to this app, address and request, so it cannot be moved to another.
-		$action = 'wumcp_sign_in|' . md5( $app['id'] . '|' . $return_to . '|' . $asked['code_challenge'] );
+		$action = 'wumcp_sign_in|' . hash( 'sha256', $app['id'] . '|' . $return_to . '|' . $asked['code_challenge'] );
 		if ( 'POST' === $method ) {
 			if ( ! wp_verify_nonce( $sent['_wpnonce'] ?? '', $action ) ) {
 				return self::problem( __( 'This page was open too long. Start again from the app.', 'wpbakery-uncode-mcp' ) );
@@ -269,7 +267,8 @@ class WPBakery_Uncode_MCP_Sign_In_Web {
 	private static function ask( array $app, string $return_to, array $asked, WP_User $user, string $here, string $nonce ): array {
 		$role   = wp_roles()->roles[ reset( $user->roles ) ]['name'] ?? '';
 		$person = $user->display_name . ( '' === $role ? '' : ' (' . translate_user_role( $role ) . ')' );
-		$target = WPBakery_Uncode_MCP_Sign_In_Apps::is_local( $return_to ) ? __( 'an app on this computer', 'wpbakery-uncode-mcp' ) : (string) wp_parse_url( $return_to, PHP_URL_HOST );
+		$local  = WPBakery_Uncode_MCP_Sign_In_Apps::is_local( $return_to );
+		$target = $local ? __( 'an app on this computer', 'wpbakery-uncode-mcp' ) : (string) wp_parse_url( $return_to, PHP_URL_HOST );
 		$can    = array(
 			current_user_can( 'publish_pages' ) ? __( 'edit and publish pages', 'wpbakery-uncode-mcp' ) : __( 'edit pages', 'wpbakery-uncode-mcp' ),
 			current_user_can( 'upload_files' ) ? __( 'add images', 'wpbakery-uncode-mcp' ) : '',
@@ -299,6 +298,8 @@ class WPBakery_Uncode_MCP_Sign_In_Web {
 			. $owner
 			/* translators: %s: web address */
 			. '<p>' . sprintf( esc_html__( 'You will return to: %s', 'wpbakery-uncode-mcp' ), '<strong>' . esc_html( $target ) . '</strong>' ) . '</p>'
+			// Any program on the computer can use another app's id, so the check above is not enough here.
+			. ( $local && '' !== $app['owner'] ? '<p>' . esc_html__( 'Continue only if you just started this yourself.', 'wpbakery-uncode-mcp' ) . '</p>' : '' )
 			. '<form method="post" action="' . esc_url( home_url( self::PAGE . '/' ) ) . '">' . $fields
 			. '<button name="answer" value="allow" class="main">' . esc_html__( 'Allow', 'wpbakery-uncode-mcp' ) . '</button>'
 			. '<button name="answer" value="cancel">' . esc_html__( 'Cancel', 'wpbakery-uncode-mcp' ) . '</button></form>'
