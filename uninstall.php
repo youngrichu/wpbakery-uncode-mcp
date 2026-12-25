@@ -17,6 +17,8 @@ $wpbakery_uncode_mcp_clean = static function (): void {
 	delete_option( 'wpbakery_uncode_mcp_theme_option_snapshots' );
 	delete_option( 'wpbakery_uncode_mcp_change_log_version' );
 	delete_option( 'wpbakery_uncode_mcp_menu_history' );
+	delete_option( 'wpbakery_uncode_mcp_sign_in' );
+	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wumcp_sign_ins" ); // phpcs:ignore WordPress.DB
 	$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}wumcp_changes" ); // phpcs:ignore WordPress.DB
 };
 

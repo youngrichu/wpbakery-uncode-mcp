@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MCP Tools for WPBakery + Uncode
  * Description:       Extends the WordPress MCP Adapter to expose WPBakery and Uncode editing actions as MCP tools for AI agents.
- * Version:           0.8.0
+ * Version:           0.9.0
  * Requires at least: 6.9
  * Tested up to:      6.9
  * Requires PHP:      8.0
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.8.0' );
+define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.9.0' );
 define( 'WPBAKERY_UNCODE_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_BASENAME', plugin_basename( __FILE__ ) );
@@ -122,6 +122,9 @@ function wpbakery_uncode_mcp_register_ability( string $name, array $args ) {
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-tool-catalog.php';
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-connections.php';
 WPBakery_Uncode_MCP_Connections::register_hooks();
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in.php';
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in-apps.php';
+WPBakery_Uncode_MCP_Sign_In::register_hooks();
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-change-log.php';
 WPBakery_Uncode_MCP_Change_Log::register_hooks();
 
