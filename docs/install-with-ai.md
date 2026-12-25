@@ -50,4 +50,4 @@ The person logs in to WordPress and clicks **Allow** themselves. Do not do that 
 
 ## Check that it works
 
-In a new session, ask for the list of pages with `find-pages`. It changes nothing. If the address answers with 401, the plugin is running and the sign-in is still missing. A 404 means the plugin or the MCP Adapter is not active, or permalinks are set to Plain.
+In a new session, ask for the list of pages with `find-pages`. It changes nothing. If the address answers with 401, the plugin is running and the sign-in is still missing. A 404 usually means the plugin or the MCP Adapter is not active, or permalinks are set to Plain.
