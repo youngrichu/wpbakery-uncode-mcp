@@ -388,6 +388,63 @@ class WPBakery_Uncode_MCP_Data {
 		);
 	}
 
+	/**
+	 * Give a page its own header, menu or footer. On a live page it waits like any other edit.
+	 *
+	 * @param array $args post_id, header, menu and footer.
+	 * @return array|WP_Error
+	 */
+	public function set_page_layout( array $args ) {
+		$post_id = absint( $args['post_id'] ?? 0 );
+		$type    = get_post_type( $post_id );
+		if ( ! $type || ! is_post_type_viewable( $type ) || 'uncodeblock' === $type ) {
+			return new WP_Error( 'invalid_post', __( 'There is no page with that id that can have its own header, menu or footer.', 'wpbakery-uncode-mcp' ) );
+		}
+		// Everything is checked before anything is saved.
+		$next = array();
+		foreach ( WPBakery_Uncode_MCP_Layout::PARTS as $part ) {
+			if ( '' === trim( (string) ( $args[ $part ] ?? '' ) ) ) {
+				continue;
+			}
+			$settings = WPBakery_Uncode_MCP_Layout::settings( $part, (string) $args[ $part ] );
+			if ( is_wp_error( $settings ) ) {
+				return new WP_Error( $settings->get_error_code(), "$part: " . $settings->get_error_message() );
+			}
+			$next += $settings;
+		}
+		$old = WPBakery_Uncode_MCP_Layout::describe( $this->pages->read_target( $post_id ) );
+		$new = $old;
+		if ( $next ) {
+			// "Off" and never set are the same to Uncode, so a page that already fits is not touched.
+			$now  = $this->pages->read_target( $post_id );
+			$is   = static fn( string $key ): string => (string) get_post_meta( $now, $key, true );
+			$next = array_filter( $next, static fn( $value, $key ) => $is( $key ) !== $value && ! ( 'off' === $value && '' === $is( $key ) ), ARRAY_FILTER_USE_BOTH );
+		}
+		if ( $next ) {
+			$target = $this->pages->edit_target( $post_id );
+			if ( is_wp_error( $target ) ) {
+				return $target;
+			}
+			foreach ( $next as $key => $value ) {
+				update_post_meta( $target, $key, $value );
+			}
+			$new     = WPBakery_Uncode_MCP_Layout::describe( $target );
+			$labels  = array(
+				'header' => __( 'Header', 'wpbakery-uncode-mcp' ),
+				'menu'   => __( 'Menu', 'wpbakery-uncode-mcp' ),
+				'footer' => __( 'Footer', 'wpbakery-uncode-mcp' ),
+			);
+			$changes = array();
+			foreach ( $labels as $part => $label ) {
+				if ( $old[ $part ] !== $new[ $part ] ) {
+					$changes[ $part ] = array( 'label' => $label, 'old' => $old[ $part ], 'new' => $new[ $part ] );
+				}
+			}
+			WPBakery_Uncode_MCP_Change_Log::note_settings( 'page', $changes, $this->pages->edit_result( $post_id ), $this->pages->live_id( $post_id ) );
+		}
+		return array( 'post_id' => $post_id, 'layout' => $new, 'changed' => (bool) $next ) + $this->pages->describe( $post_id );
+	}
+
 	public function find_pages( array $args ): array {
 		return ( new WPBakery_Uncode_MCP_Finder( $this->pages ) )->pages( $args );
 	}

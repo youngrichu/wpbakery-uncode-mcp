@@ -114,6 +114,11 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `wpbakery-uncode-mcp/find-media`
 - `wpbakery-uncode-mcp/add-media`
 - `wpbakery-uncode-mcp/set-featured-image`
+- `wpbakery-uncode-mcp/get-menus`
+- `wpbakery-uncode-mcp/update-menu`
+- `wpbakery-uncode-mcp/set-menu-location`
+- `wpbakery-uncode-mcp/undo-menu-change`
+- `wpbakery-uncode-mcp/set-page-layout`
 - `wpbakery-uncode-mcp/get-page`
 - `wpbakery-uncode-mcp/publish-page`
 - `wpbakery-uncode-mcp/discard-page-changes`
@@ -170,6 +175,15 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `add-media` takes JPG, PNG, GIF, WebP, AVIF and SVG from a web address, or through WP Hub from a file on your Mac. Scripts, links and outside files are removed from SVGs. An image is public as soon as it is added.
 - `publish-page` first lists leftover sample text, sample or missing images and links to `#`, and publishes only after you say so. On a live page it lists only what is new.
 - There are no tools for deleting pages or images. Do that in WordPress.
+
+## Menus, headers and footers
+
+- Menus have no draft in WordPress, so a change is live at once. `update-menu` and `set-menu-location` therefore show before and after first, and save only on a second call with the code they returned. That call is refused if the menu changed in between.
+- Only the named items are written. Icons, mega menus and other Uncode settings on the rest stay as they are.
+- `undo-menu-change` goes back up to 10 AI changes, and stops if someone has edited the menu since.
+- Drafts cannot be linked from a menu. Removing an item never removes its page.
+- `set-page-layout` gives one page its own header, menu or footer. On a live page it waits for `publish-page`.
+- Uncode can also give each kind of page its own menu in the theme settings. That wins over the Primary Menu place, and the tools say so.
 
 ## Drafts, publishing and undo
 

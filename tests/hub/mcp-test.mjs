@@ -38,7 +38,7 @@ test( 'introduces itself', async () => {
 
 test( 'every site tool requires a site, and names stay short', async () => {
 	const { tools } = ( await rpc( 'tools/list', {} ) ).result;
-	assert.equal( tools.length, 33 );
+	assert.equal( tools.length, 38 );
 	assert.deepEqual( Object.keys( tools.find( ( tool ) => 'add-media' === tool.name ).inputSchema.properties ), [ 'site', 'file', 'url', 'title', 'alt' ] );
 	for ( const tool of tools ) {
 		assert( ( 'mcp__wp-hub__' + tool.name ).length <= 64 );

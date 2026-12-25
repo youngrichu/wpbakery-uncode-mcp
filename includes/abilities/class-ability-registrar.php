@@ -50,6 +50,10 @@ class WPBakery_Uncode_MCP_Ability_Registrar {
 		$building->register();
 		$this->ability_names = array_merge( $this->ability_names, $building->get_ability_names() );
 
+		$menus = new WPBakery_Uncode_MCP_Menu_Abilities( $this->data );
+		$menus->register();
+		$this->ability_names = array_merge( $this->ability_names, $menus->get_ability_names() );
+
 		$changes = new WPBakery_Uncode_MCP_Change_Log_Abilities();
 		$changes->register();
 		$this->ability_names = array_merge( $this->ability_names, $changes->get_ability_names() );

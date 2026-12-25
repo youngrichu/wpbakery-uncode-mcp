@@ -1,5 +1,5 @@
 {
-    "instructions": "Edits pages and theme settings on a live WordPress site built with WPBakery and Uncode. Before changing theme settings, theme CSS or theme JS, warn the user that the change shows on the whole live site at once, say what will change, and get a yes. Before publishing, share the preview link and get a yes. Afterwards, say how to reverse it: undo-last-publish for a page, restore-last-snapshot for theme settings. Page edits need no warning: they stay in a draft or a waiting copy until published. For a new page, first look for a similar page to copy (find-pages, copy-page) or a saved template, then for an Uncode Wireframe (find-sections), and build a section from nothing last. Replace all sample text and images; if the user gave no text, ask, or suggest some and say so. If publish-page lists leftovers, show them to the user and ask. Add a file or image only when the user named it, because it is public at once.",
+    "instructions": "Edits pages and theme settings on a live WordPress site built with WPBakery and Uncode. Before changing theme settings, theme CSS or theme JS, warn the user that the change shows on the whole live site at once, say what will change, and get a yes. Before publishing, share the preview link and get a yes. Afterwards, say how to reverse it: undo-last-publish for a page, restore-last-snapshot for theme settings, undo-menu-change for a menu. Page edits need no warning: they stay in a draft or a waiting copy until published. Menus have no draft: update-menu and set-menu-location first show before and after, so show that, get a yes, and call again with confirm. For a new page, first look for a similar page to copy (find-pages, copy-page) or a saved template, then for an Uncode Wireframe (find-sections), and build a section from nothing last. Replace all sample text and images; if the user gave no text, ask, or suggest some and say so. If publish-page lists leftovers, show them to the user and ask. Add a file or image only when the user named it, because it is public at once.",
     "tools": [
         {
             "name": "add-media",
@@ -448,6 +448,20 @@
             }
         },
         {
+            "name": "get-menus",
+            "title": "Get Menus",
+            "description": "Use to see the menus of the site, their items, and where each is shown.",
+            "inputSchema": {
+                "type": "object"
+            },
+            "annotations": {
+                "title": "Get Menus",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
             "name": "get-page",
             "title": "Get Page Content",
             "description": "Use when you need the page title, status, URLs, or rendered HTML.",
@@ -808,6 +822,73 @@
             }
         },
         {
+            "name": "set-menu-location",
+            "title": "Set Menu Location",
+            "description": "Use to choose which menu shows in a place of the theme, such as Primary Menu. This shows on the whole live site at once. The first call saves nothing and returns before and after. Show them to the user, get a yes, then call again with confirm.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "location": {
+                        "type": "string",
+                        "description": "From get-menus."
+                    },
+                    "menu": {
+                        "type": "string",
+                        "description": "Name or id of the menu. Empty for no menu."
+                    },
+                    "confirm": {
+                        "type": "string",
+                        "description": "Code from the first call. Send it only after the user said yes."
+                    }
+                },
+                "required": [
+                    "location",
+                    "menu"
+                ]
+            },
+            "annotations": {
+                "title": "Set Menu Location",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "set-page-layout",
+            "title": "Set Page Layout",
+            "description": "Use to give one page its own header, menu or footer, or to see what it has. On a live page this waits until published. Each takes a name or id, \"default\" for what the site uses, or \"none\". Headers and footers are published Content Blocks. No menu also hides the logo bar.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer",
+                        "description": "The page, from find-pages."
+                    },
+                    "header": {
+                        "type": "string",
+                        "description": "Content Block at the top of the page, under the menu."
+                    },
+                    "menu": {
+                        "type": "string",
+                        "description": "Menu in the main bar."
+                    },
+                    "footer": {
+                        "type": "string",
+                        "description": "Content Block at the bottom."
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Set Page Layout",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
             "name": "undo-last-publish",
             "title": "Undo Last Publish",
             "description": "Puts a page back to how it was before its last publish-page call, at once and for visitors. Call only when the user asks.",
@@ -824,6 +905,115 @@
             },
             "annotations": {
                 "title": "Undo Last Publish",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "undo-menu-change",
+            "title": "Undo Menu Change",
+            "description": "Use when the user asks to undo the last AI change to a menu, or to which menu a place shows. Live at once. Give menu or location. Stops if someone changed it since.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "menu": {
+                        "type": "string",
+                        "description": "Name or id, from get-menus."
+                    },
+                    "location": {
+                        "type": "string",
+                        "description": "From get-menus."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Undo Menu Change",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "update-menu",
+            "title": "Update Menu",
+            "description": "Use to add, edit, move or remove menu items, or to make a new menu. Menus have no draft: a change shows on the whole live site at once. The first call saves nothing and returns before and after. Show them to the user, get a yes, then call again with confirm. Items you do not name stay as they are.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "menu": {
+                        "type": "string",
+                        "description": "Name or id, from get-menus."
+                    },
+                    "new_menu": {
+                        "type": "string",
+                        "description": "Name of a menu to make, instead of menu."
+                    },
+                    "changes": {
+                        "type": "array",
+                        "description": "Done in order. add: page_id, or url with title. edit: item_id with title or url. move: item_id with parent_id or position. remove: item_id; the page itself stays.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "action": {
+                                    "type": "string",
+                                    "enum": [
+                                        "add",
+                                        "edit",
+                                        "move",
+                                        "remove"
+                                    ]
+                                },
+                                "item_id": {
+                                    "type": "integer",
+                                    "description": "From get-menus."
+                                },
+                                "page_id": {
+                                    "type": "integer",
+                                    "description": "A published page to link to."
+                                },
+                                "title": {
+                                    "type": "string",
+                                    "description": "Left out for a page: its own title."
+                                },
+                                "url": {
+                                    "type": "string",
+                                    "description": "Address of a link that is not a page here."
+                                },
+                                "parent_id": {
+                                    "type": "integer",
+                                    "description": "Item to put it under, 0 for the top level."
+                                },
+                                "key": {
+                                    "type": "string",
+                                    "description": "Any name for an added item, to put others under it in the same call."
+                                },
+                                "parent_key": {
+                                    "type": "string",
+                                    "description": "Key of an added item to put this one under."
+                                },
+                                "position": {
+                                    "type": "integer",
+                                    "description": "Place among the items there, 0 for first. Left out: last."
+                                },
+                                "with_items": {
+                                    "type": "boolean",
+                                    "description": "For remove: also the items under it. Otherwise they move up."
+                                }
+                            },
+                            "required": [
+                                "action"
+                            ]
+                        }
+                    },
+                    "confirm": {
+                        "type": "string",
+                        "description": "Code from the first call. Send it only after the user said yes."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Update Menu",
                 "readOnlyHint": false,
                 "destructiveHint": true,
                 "idempotentHint": false

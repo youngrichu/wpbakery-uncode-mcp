@@ -91,7 +91,7 @@ test( 'install copies a program that runs from its own folder', async () => {
 	assert.equal( statSync( join( dir, 'open.html' ) ).mode & 0o777, 0o600 );
 	const run = promisify( execFile )( process.execPath, [ join( dir, 'hub.mjs' ) ] );
 	run.child.stdin.end( '{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n' );
-	assert.equal( JSON.parse( ( await run ).stdout ).result.tools.length, 33 );
+	assert.equal( JSON.parse( ( await run ).stdout ).result.tools.length, 38 );
 
 	const { setup, installed } = await ( await get( 'api/sites' ) ).json();
 	assert( installed );

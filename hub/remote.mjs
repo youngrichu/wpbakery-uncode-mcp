@@ -5,7 +5,7 @@ import { loginFor, requireSafeAddress, webLink } from './store.mjs';
 
 const PREFIX = 'wpbakery-uncode-mcp-';
 const NEEDS = '0.6.0'; // To be connected at all.
-const HAS_ALL = '0.7.0'; // To have every tool the hub offers.
+const HAS_ALL = '0.8.0'; // To have every tool the hub offers.
 const SESSION_NOT_FOUND = -32005;
 const TOOL_NOT_FOUND = -32003;
 

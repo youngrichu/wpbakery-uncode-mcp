@@ -11,10 +11,10 @@ $warns = static function ( string $slug ): ?bool {
 	$ability = wp_get_ability( 'wpbakery-uncode-mcp/' . $slug );
 	return $ability ? str_contains( $ability->get_description(), 'get a yes' ) : null;
 };
-foreach ( array( 'update-theme-settings', 'update-theme-css-js', 'update-theme-option-path', 'upsert-theme-css-block', 'restore-last-snapshot', 'restore-theme-options-snapshot', 'publish-page' ) as $slug ) {
+foreach ( array( 'update-theme-settings', 'update-theme-css-js', 'update-theme-option-path', 'upsert-theme-css-block', 'restore-last-snapshot', 'restore-theme-options-snapshot', 'publish-page', 'update-menu', 'set-menu-location' ) as $slug ) {
 	mcp_check( "$slug warns", true === $warns( $slug ), $warns( $slug ) );
 }
-foreach ( array( 'list-theme-settings', 'get-theme-options', 'create-theme-options-snapshot', 'get-page', 'apply-content-ops', 'create-page' ) as $slug ) {
+foreach ( array( 'list-theme-settings', 'get-theme-options', 'create-theme-options-snapshot', 'get-page', 'apply-content-ops', 'create-page', 'get-menus', 'set-page-layout' ) as $slug ) {
 	mcp_check( "$slug does not", false === $warns( $slug ), $warns( $slug ) );
 }
 
