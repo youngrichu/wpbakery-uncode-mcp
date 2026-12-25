@@ -20,7 +20,7 @@ Page changes wait in a draft or a copy until you publish. Menus and theme settin
 
 ## Install
 
-1. Download the [latest zip](https://github.com/youngrichu/wpbakery-uncode-mcp/releases/latest/download/wpbakery-uncode-mcp.zip). Do not unpack it.
+1. Download the [latest zip](https://github.com/youngrichu/wpbakery-uncode-mcp/releases/latest/download/wpbakery-uncode-mcp.zip). Do not unpack it. Safari may unpack it by itself, so use another browser there.
 2. In WordPress, open **Plugins > Add Plugin > Upload Plugin**, choose the zip, install it and activate it. The setup page opens.
 3. If the page shows **Install MCP Adapter**, click it.
 4. Under **Browser sign-in**, click **Turn on**.
