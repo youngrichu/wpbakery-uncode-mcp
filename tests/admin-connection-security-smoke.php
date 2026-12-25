@@ -153,7 +153,7 @@ assert( str_contains( $output, 'id="wumcp-connect"' ) );
 
 $script = (string) file_get_contents( __DIR__ . '/../assets/connect.js' );
 assert( str_contains( $script, "password.value = '';" ) );
-assert( ! str_contains( $script, 'innerHTML' ) );
+assert( ! preg_match( '/innerHTML|insertAdjacentHTML|createContextualFragment/', $script ) );
 assert( ! preg_match( '/localStorage|sessionStorage|console\./', $script ) );
 
 echo "admin-connection-security-smoke: ok\n";

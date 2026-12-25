@@ -186,13 +186,13 @@ class WPBakery_Uncode_MCP_Admin {
 		}
 
 		nocache_headers();
-		$row = '';
+		$row = array();
 		foreach ( WPBakery_Uncode_MCP_Connections::all() as $connection ) {
 			if ( $made['uuid'] === $connection['uuid'] ) {
-				$row = $this->connection_row( $connection );
+				$row = $this->connection_cells( $connection );
 			}
 		}
-		wp_send_json_success( $made + array( 'row' => $row ) );
+		wp_send_json_success( $made + array( 'user_id' => get_current_user_id(), 'row' => $row ) );
 	}
 
 	public function handle_disconnect(): void {
@@ -275,14 +275,18 @@ class WPBakery_Uncode_MCP_Admin {
 		<?php
 	}
 
-	private function connection_row( array $connection ): string {
+	/**
+	 * @return string[] Plain text, not escaped. assets/connect.js adds a new row from the same cells.
+	 */
+	private function connection_cells( array $connection ): array {
 		$date = static fn( int $time ): string => $time ? wp_date( get_option( 'date_format' ), $time ) : __( 'Never', 'wpbakery-uncode-mcp' );
+		return array( $connection['name'], $connection['user'], $date( $connection['created'] ), $date( $connection['last_used'] ) );
+	}
+
+	private function connection_row( array $connection ): string {
 		return sprintf(
-			'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><button type="button" class="button wumcp-disconnect" data-user="%d" data-uuid="%s">%s</button></td></tr>',
-			esc_html( $connection['name'] ),
-			esc_html( $connection['user'] ),
-			esc_html( $date( $connection['created'] ) ),
-			esc_html( $date( $connection['last_used'] ) ),
+			'<tr>%s<td><button type="button" class="button wumcp-disconnect" data-user="%d" data-uuid="%s">%s</button></td></tr>',
+			implode( '', array_map( static fn( string $cell ): string => '<td>' . esc_html( $cell ) . '</td>', $this->connection_cells( $connection ) ) ),
 			$connection['user_id'],
 			esc_attr( $connection['uuid'] ),
 			esc_html__( 'Disconnect', 'wpbakery-uncode-mcp' )

@@ -23,7 +23,7 @@ $nonce = wp_create_nonce( 'wumcp_connections' );
 mcp_check( 'connect refuses a bad nonce', null === $post( 'wumcp_connect', array( '_ajax_nonce' => 'bad', 'name' => 'x' ) ) && array() === $C::all() );
 $made = $post( 'wumcp_connect', array( '_ajax_nonce' => $nonce, 'name' => "Sam's laptop" ) );
 mcp_check( 'connect returns a login once', true === ( $made['success'] ?? null ) && '' !== $made['data']['auth'], $made );
-mcp_check( 'connect returns the list row without the login', str_contains( $made['data']['row'], 'Sam&#039;s laptop' ) && ! str_contains( $made['data']['row'], $made['data']['auth'] ), $made );
+mcp_check( 'connect returns the list row without the login', array( "Sam's laptop", 'admin' ) === array_slice( $made['data']['row'], 0, 2 ) && 4 === count( $made['data']['row'] ) && ! in_array( $made['data']['auth'], $made['data']['row'], true ), $made );
 
 $_GET = array();
 ob_start();

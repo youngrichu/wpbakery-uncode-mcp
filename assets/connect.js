@@ -192,8 +192,7 @@
 			connect.disabled = true;
 			try {
 				const made = await post( 'wumcp_connect', { name: nameField.value } );
-				$( 'wumcp-connections' ).tBodies[ 0 ].insertAdjacentHTML( 'afterbegin', made.row );
-				showList();
+				addRow( made );
 				result.dataset.uuid = made.uuid;
 				await check( made, app );
 			} catch ( error ) {
@@ -204,6 +203,13 @@
 	}
 
 	/* List */
+	function addRow( { user_id: userId, uuid, row } ) {
+		const remove = el( 'button', { type: 'button', className: 'button wumcp-disconnect', textContent: 'Disconnect' } );
+		Object.assign( remove.dataset, { user: userId, uuid } );
+		$( 'wumcp-connections' ).tBodies[ 0 ].prepend( el( 'tr', {}, ...row.map( ( cell ) => el( 'td', { textContent: cell } ) ), el( 'td', {}, remove ) ) );
+		showList();
+	}
+
 	function showList() {
 		const empty = 0 === $( 'wumcp-connections' ).tBodies[ 0 ].rows.length;
 		$( 'wumcp-connections' ).hidden = empty;
