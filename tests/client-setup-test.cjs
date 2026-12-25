@@ -18,6 +18,10 @@ const codex = build('codex', site).text;
 assert(codex.includes('[mcp_servers.example-com]') && codex.includes(`url = "${site.endpoint}"`));
 assert(codex.includes('http_headers = { "Authorization" = "Basic c2VydmVy", "X-WP-Authorization" = "Basic dXNlcjpwYXNz" }'));
 
+const code = build('hub', { ...site, settings: 'https://example.com/wp-admin/x' }).text;
+assert(/^wphub1_[\w-]+$/.test(code), code);
+assert.deepStrictEqual(JSON.parse(Buffer.from(code.slice(7), 'base64url')), { ...site, settings: 'https://example.com/wp-admin/x' });
+
 const desktop = build('claude-desktop', site).text;
 assert(desktop.includes(site.endpoint) && desktop.includes('"Authorization (no prefix)" and paste this as the key:\n   Basic c2VydmVy') && desktop.includes('Basic dXNlcjpwYXNz'));
 assert.throws(() => build('nope', site));

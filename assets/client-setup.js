@@ -39,6 +39,10 @@
 			intro: 'Add this to the end of ~/.codex/config.toml, then restart Codex.',
 			text: `[mcp_servers.${ name }]\nurl = ${ JSON.stringify( endpoint ) }\nhttp_headers = { ${ pairs( headers ).map( ( pair ) => pair.map( ( part ) => JSON.stringify( part ) ).join( ' = ' ) ).join( ', ' ) } }`,
 		} ),
+		hub: ( site ) => ( {
+			intro: 'Open WP Hub on your Mac, click "Add a site" and paste this code.',
+			text: 'wphub1_' + btoa( String.fromCharCode( ...new TextEncoder().encode( JSON.stringify( site ) ) ) ).replaceAll( '+', '-' ).replaceAll( '/', '_' ).replaceAll( '=', '' ),
+		} ),
 		other: ( { name, endpoint, headers } ) => ( {
 			intro: 'Most apps accept this format. Some call the address "serverUrl" instead of "url".',
 			text: json( { mcpServers: { [ name ]: { type: 'http', url: endpoint, headers } } } ),

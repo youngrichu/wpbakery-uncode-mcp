@@ -81,6 +81,7 @@ class WPBakery_Uncode_MCP_Admin {
 					'nonce'    => wp_create_nonce( 'wumcp_connections' ),
 					'endpoint' => rest_url( ltrim( WPBakery_Uncode_MCP_Connections::ROUTE, '/' ) ),
 					'apps'     => $this->apps(),
+					'settings' => admin_url( 'options-general.php?page=' . self::PAGE_SLUG ),
 					'siteName' => WPBakery_Uncode_MCP_Connections::site_name( home_url() ),
 				)
 			) . ';',
@@ -177,6 +178,7 @@ class WPBakery_Uncode_MCP_Admin {
 			'claude-desktop' => 'Claude Desktop / web',
 			'cursor'         => 'Cursor',
 			'codex'          => 'Codex',
+			'hub'            => 'WP Hub',
 			'other'          => __( 'Other', 'wpbakery-uncode-mcp' ),
 		);
 	}

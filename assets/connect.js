@@ -57,7 +57,7 @@
 
 	/* Copyable setup */
 	function setupBlock( app, headers ) {
-		const { intro, text } = window.wumcpSetup.build( app, { name: config.siteName, endpoint: config.endpoint, headers } );
+		const { intro, text } = window.wumcpSetup.build( app, { name: config.siteName, endpoint: config.endpoint, headers, settings: config.settings } );
 		const code = el( 'pre', { className: 'wpbakery-uncode-mcp-code is-wrapped', textContent: text, tabIndex: 0 } );
 		const copy = button( 'Copy', async () => {
 			try {
