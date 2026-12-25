@@ -265,7 +265,7 @@ class WPBakery_Uncode_MCP_Admin {
 				<div class="wumcp-address" data-app="claude-code"></div>
 				<h3>Claude Desktop / web</h3>
 				<div class="wumcp-address" data-app="claude-desktop"></div>
-				<p class="description"><?php esc_html_e( 'Tested with Claude Code. Claude Desktop, web and phone follow the same rules but have not been tested yet. For other apps, use the Connect button above.', 'wpbakery-uncode-mcp' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Tested with Claude Code. Claude Desktop, web and phone follow the same rules but have not been tested yet. For other apps, use the Connect button below.', 'wpbakery-uncode-mcp' ); ?></p>
 			<?php endif; ?>
 			<?php if ( $on || '' === $reason ) : ?>
 				<p>
