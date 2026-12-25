@@ -232,6 +232,7 @@ function wpbakery_uncode_mcp_init(): void {
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-leftovers.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-svg.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-media.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-menus.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-theme-settings.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-data.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-shortcode-service.php';

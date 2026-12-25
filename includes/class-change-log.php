@@ -115,12 +115,20 @@ class WPBakery_Uncode_MCP_Change_Log {
 		$note['result'] = 'added';
 	}
 
-	private static function &note( string $target, int $post_id ): array {
-		$key = "$target:$post_id";
+	/** A menu, or a place in the theme that shows one. */
+	public static function note_menu( string $title, string $about, string $result ): void {
+		$note           = &self::note( 'menu', 0, $title );
+		$note['about']  = mb_strlen( $about ) > self::MAX_TEXT ? mb_substr( $about, 0, self::MAX_TEXT ) . '…' : $about;
+		$note['result'] = $result;
+	}
+
+	private static function &note( string $target, int $post_id, string $title = '' ): array {
+		$key = "$target:$post_id:$title";
 		if ( ! isset( self::$notes[ $key ] ) ) {
 			self::$notes[ $key ] = array(
 				'target'  => $target,
 				'post_id' => $post_id,
+				'title'   => $title,
 				'result'  => '',
 				'edits'   => 0,
 				'created' => false,
@@ -182,7 +190,7 @@ class WPBakery_Uncode_MCP_Change_Log {
 				'post_id'    => $note['post_id'],
 				'title'      => 'image' === $note['target']
 					? wp_basename( (string) get_attached_file( $note['post_id'] ) )
-					: ( $note['post_id'] ? (string) get_post_field( 'post_title', $note['post_id'], 'raw' ) : '' ),
+					: ( $note['post_id'] ? (string) get_post_field( 'post_title', $note['post_id'], 'raw' ) : $note['title'] ),
 				'result'     => $note['result'],
 				'details'    => (string) wp_json_encode(
 					array(
@@ -302,6 +310,8 @@ class WPBakery_Uncode_MCP_Change_Log {
 		} elseif ( 'image' === $entry['target'] ) {
 			/* translators: %s: file name */
 			return sprintf( __( 'Image "%s"', 'wpbakery-uncode-mcp' ), $entry['title'] );
+		} elseif ( 'menu' === $entry['target'] ) {
+			$name = $entry['title'];
 		} elseif ( 'builder' === $entry['target'] ) {
 			$name = __( 'Page builder', 'wpbakery-uncode-mcp' );
 		} else {
