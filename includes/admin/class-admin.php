@@ -24,6 +24,8 @@ class WPBakery_Uncode_MCP_Admin {
 		add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_action( 'wp_ajax_wumcp_connect', array( $this, 'handle_connect' ) );
+		add_action( 'wp_ajax_wumcp_disconnect', array( $this, 'handle_disconnect' ) );
 	}
 
 	public function add_settings_page(): void {
@@ -67,7 +69,23 @@ class WPBakery_Uncode_MCP_Admin {
 			return;
 		}
 
-		wp_add_inline_style( 'wp-admin', '.wpbakery-uncode-mcp-wrap .card{max-width:none}.wpbakery-uncode-mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.wpbakery-uncode-mcp-code{white-space:pre;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px}.wpbakery-uncode-mcp-kv{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center}.wpbakery-uncode-mcp-tool{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wpbakery-uncode-mcp-tool:last-child{border-bottom:none}.wpbakery-uncode-mcp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row input{flex:1 1 280px}.wpbakery-uncode-mcp-warning{margin-top:12px;padding:12px 14px;border-left:4px solid #b45309;background:#fff7ed;color:#7c2d12;border-radius:6px}' );
+		wp_add_inline_style( 'wp-admin', '.wpbakery-uncode-mcp-wrap .card{max-width:none}.wpbakery-uncode-mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.wpbakery-uncode-mcp-code{white-space:pre;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px}.wpbakery-uncode-mcp-kv{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center}.wpbakery-uncode-mcp-tool{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wpbakery-uncode-mcp-tool:last-child{border-bottom:none}.wpbakery-uncode-mcp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row input{flex:1 1 280px}.wpbakery-uncode-mcp-warning{margin-top:12px;padding:12px 14px;border-left:4px solid #b45309;background:#fff7ed;color:#7c2d12;border-radius:6px}.wpbakery-uncode-mcp-wrap .card{padding:16px;margin-top:12px}.wpbakery-uncode-mcp-apps{display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0}.wpbakery-uncode-mcp-code.is-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}' );
+
+		wp_enqueue_script( 'wumcp-client-setup', WPBAKERY_UNCODE_MCP_URL . 'assets/client-setup.js', array(), WPBAKERY_UNCODE_MCP_VERSION, true );
+		wp_enqueue_script( 'wumcp-connect', WPBAKERY_UNCODE_MCP_URL . 'assets/connect.js', array( 'wumcp-client-setup' ), WPBAKERY_UNCODE_MCP_VERSION, true );
+		wp_add_inline_script(
+			'wumcp-connect',
+			'window.wumcpConfig = ' . wp_json_encode(
+				array(
+					'ajaxUrl'  => admin_url( 'admin-ajax.php' ),
+					'nonce'    => wp_create_nonce( 'wumcp_connections' ),
+					'endpoint' => rest_url( ltrim( WPBakery_Uncode_MCP_Connections::ROUTE, '/' ) ),
+					'apps'     => $this->apps(),
+					'siteName' => WPBakery_Uncode_MCP_Connections::site_name( home_url() ),
+				)
+			) . ';',
+			'before'
+		);
 	}
 
 	public function render_page(): void {
@@ -81,7 +99,6 @@ class WPBakery_Uncode_MCP_Admin {
 		$has_adapter      = class_exists( '\WP\MCP\Core\McpAdapter' );
 		$has_abilities    = function_exists( 'wp_register_ability' );
 		$has_wpbakery     = defined( 'WPB_VC_VERSION' );
-		$profile_password = admin_url( 'profile.php#application-passwords-section' );
 		$is_https              = 0 === strpos( site_url(), 'https://' );
 		$has_server_basic_auth = isset( $_SERVER['PHP_AUTH_USER'] ) || isset( $_SERVER['PHP_AUTH_PW'] );
 		?>
@@ -140,186 +157,164 @@ class WPBakery_Uncode_MCP_Admin {
 					</p>
 				</div>
 
-				<div class="card" style="padding:16px;margin-top:12px;">
-					<h2><?php esc_html_e( 'Setup Tour', 'wpbakery-uncode-mcp' ); ?></h2>
-					<ol style="padding-left:18px;">
-						<li><?php esc_html_e( 'Activate WPBakery Page Builder, WordPress MCP Adapter, and this plugin.', 'wpbakery-uncode-mcp' ); ?></li>
-						<li>
-							<?php
-							printf(
-								/* translators: %s: application passwords link */
-								esc_html__( 'Create an Application Password in %s.', 'wpbakery-uncode-mcp' ),
-								'<a href="' . esc_url( $profile_password ) . '">' . esc_html__( 'Users > Profile > Application Passwords', 'wpbakery-uncode-mcp' ) . '</a>'
-							);
-							?>
-						</li>
-						<li><?php esc_html_e( 'Generate credentials below using your username + app password.', 'wpbakery-uncode-mcp' ); ?></li>
-						<li><?php esc_html_e( 'Use the generated Codex/Cursor JSON or the Claude Code command exactly as shown.', 'wpbakery-uncode-mcp' ); ?></li>
-						<li><?php esc_html_e( 'Reconnect/restart the AI client and verify tool listing.', 'wpbakery-uncode-mcp' ); ?></li>
-					</ol>
-				</div>
-
-				<div class="card" style="padding:16px;margin-top:12px;">
-					<h2><?php esc_html_e( 'Server Endpoint', 'wpbakery-uncode-mcp' ); ?></h2>
-					<p><code id="wpbakery-mcp-endpoint"><?php echo esc_html( $endpoint ); ?></code></p>
-				</div>
-
-				<div class="card" style="padding:16px;margin-top:12px;">
-					<h2><?php esc_html_e( 'Generate Connection Configs', 'wpbakery-uncode-mcp' ); ?></h2>
-					
-					<?php if ( $has_server_basic_auth ) : ?>
-						<div class="wpbakery-uncode-mcp-warning" style="margin-top: 0; margin-bottom: 16px;">
-							<strong><?php esc_html_e( 'Server-Level Basic Auth Detected (e.g. WP Engine Staging Password Protection).', 'wpbakery-uncode-mcp' ); ?></strong><br>
-							<?php esc_html_e( 'To connect successfully, we will generate a configuration containing BOTH the server staging credentials and the WordPress Application Password.', 'wpbakery-uncode-mcp' ); ?>
-						</div>
-					<?php endif; ?>
-
-					<div class="wpbakery-uncode-mcp-kv">
-						<label for="wpbakery-mcp-username"><?php esc_html_e( 'WP Username', 'wpbakery-uncode-mcp' ); ?></label>
-						<input id="wpbakery-mcp-username" type="text" value="<?php echo esc_attr( wp_get_current_user()->user_login ); ?>" />
-						
-						<label for="wpbakery-mcp-password"><?php esc_html_e( 'WP Application Password', 'wpbakery-uncode-mcp' ); ?></label>
-						<div class="wpbakery-uncode-mcp-password-row">
-							<input id="wpbakery-mcp-password" type="password" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx" autocomplete="off" spellcheck="false" />
-							<button type="button" class="button" id="wpbakery-mcp-toggle-password" aria-controls="wpbakery-mcp-password" aria-pressed="false"><?php esc_html_e( 'Show', 'wpbakery-uncode-mcp' ); ?></button>
-						</div>
-					</div>
-
-					<div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #eee;">
-						<label>
-							<input type="checkbox" id="wpbakery-mcp-use-server-auth" <?php checked( $has_server_basic_auth ); ?> />
-							<strong><?php esc_html_e( 'Include Server-Level Basic Auth (e.g. WP Engine Staging Password)', 'wpbakery-uncode-mcp' ); ?></strong>
-						</label>
-					</div>
-
-					<div id="wpbakery-mcp-server-auth-fields" class="wpbakery-uncode-mcp-kv" style="margin-top: 12px; <?php echo $has_server_basic_auth ? '' : 'display:none;'; ?>">
-						<label for="wpbakery-mcp-server-username"><?php esc_html_e( 'Server Username', 'wpbakery-uncode-mcp' ); ?></label>
-						<input id="wpbakery-mcp-server-username" type="text" placeholder="Staging Username" />
-						
-						<label for="wpbakery-mcp-server-password"><?php esc_html_e( 'Server Password', 'wpbakery-uncode-mcp' ); ?></label>
-						<div class="wpbakery-uncode-mcp-password-row">
-							<input id="wpbakery-mcp-server-password" type="password" placeholder="Staging Password" autocomplete="off" spellcheck="false" />
-							<button type="button" class="button" id="wpbakery-mcp-toggle-server-password" aria-controls="wpbakery-mcp-server-password" aria-pressed="false"><?php esc_html_e( 'Show', 'wpbakery-uncode-mcp' ); ?></button>
-						</div>
-					</div>
-
-					<div class="wpbakery-uncode-mcp-warning">
-						<strong><?php esc_html_e( 'Treat the generated config like a secret.', 'wpbakery-uncode-mcp' ); ?></strong>
-						<?php esc_html_e( 'Application Passwords grant direct access as your WordPress user. Do not share screenshots, paste configs into chat, or leave the credential visible after generation.', 'wpbakery-uncode-mcp' ); ?>
-					</div>
-					<p><?php esc_html_e( 'Client support differs: Codex and Cursor accept MCP JSON directly, while Claude Code works best with its official `claude mcp add` command.', 'wpbakery-uncode-mcp' ); ?></p>
-					<p><button type="button" class="button button-primary" id="wpbakery-mcp-generate"><?php esc_html_e( 'Generate', 'wpbakery-uncode-mcp' ); ?></button></p>
-				</div>
-
-				<div class="wpbakery-uncode-mcp-grid" id="wpbakery-mcp-config-grid" style="margin-top:12px;"></div>
-
-				<script>
-				(function(){
-					const endpoint = <?php echo wp_json_encode( $endpoint ); ?>;
-					const grid = document.getElementById('wpbakery-mcp-config-grid');
-					const passwordInput = document.getElementById('wpbakery-mcp-password');
-					const togglePasswordButton = document.getElementById('wpbakery-mcp-toggle-password');
-					const serverPasswordInput = document.getElementById('wpbakery-mcp-server-password');
-					const toggleServerPasswordButton = document.getElementById('wpbakery-mcp-toggle-server-password');
-					const useServerAuthCheckbox = document.getElementById('wpbakery-mcp-use-server-auth');
-					const serverAuthFields = document.getElementById('wpbakery-mcp-server-auth-fields');
-
-					useServerAuthCheckbox?.addEventListener('change', () => {
-						serverAuthFields.style.display = useServerAuthCheckbox.checked ? 'grid' : 'none';
-					});
-
-					const makeCard = (title, content) => {
-						const card = document.createElement('div');
-						card.className = 'card';
-						card.style.padding = '16px';
-						const h = document.createElement('h3');
-						h.textContent = title;
-						const pre = document.createElement('pre');
-						pre.className = 'wpbakery-uncode-mcp-code';
-						pre.textContent = content;
-						const btn = document.createElement('button');
-						btn.className = 'button';
-						btn.textContent = 'Copy';
-						btn.addEventListener('click', () => navigator.clipboard.writeText(content));
-						card.appendChild(h); card.appendChild(pre); card.appendChild(btn);
-						return card;
-					};
-					const makeNoteCard = (title, content) => {
-						const card = document.createElement('div');
-						card.className = 'card';
-						card.style.padding = '16px';
-						const h = document.createElement('h3');
-						h.textContent = title;
-						const p = document.createElement('p');
-						p.textContent = content;
-						card.appendChild(h); card.appendChild(p);
-						return card;
-					};
-					togglePasswordButton?.addEventListener('click', () => {
-						passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
-						togglePasswordButton.textContent = passwordInput.type === 'password' ? 'Show' : 'Hide';
-						togglePasswordButton.setAttribute('aria-pressed', passwordInput.type === 'text' ? 'true' : 'false');
-					});
-					toggleServerPasswordButton?.addEventListener('click', () => {
-						serverPasswordInput.type = serverPasswordInput.type === 'password' ? 'text' : 'password';
-						toggleServerPasswordButton.textContent = serverPasswordInput.type === 'password' ? 'Show' : 'Hide';
-						toggleServerPasswordButton.setAttribute('aria-pressed', serverPasswordInput.type === 'text' ? 'true' : 'false');
-					});
-					document.getElementById('wpbakery-mcp-generate').addEventListener('click', () => {
-						const username = (document.getElementById('wpbakery-mcp-username').value || '').trim();
-						const password = (passwordInput.value || '').trim();
-						if (!username || !password) { alert('Enter username and application password.'); return; }
-						const auth = btoa(`${username}:${password}`);
-
-						const useServerAuth = useServerAuthCheckbox?.checked;
-						const serverUser = (document.getElementById('wpbakery-mcp-server-username')?.value || '').trim();
-						const serverPass = (serverPasswordInput?.value || '').trim();
-
-						let headers = { Authorization: `Basic ${auth}` };
-						let claudeCommand = `claude mcp add --transport http wpbakery-uncode-mcp ${endpoint} --header "Authorization: Basic ${auth}"`;
-						let proxyEnv = `WP_URL: "${window.location.origin}"\nWP_USERNAME: "${username}"\nWP_APP_PASSWORD: "${password}"`;
-
-						if (useServerAuth && serverUser && serverPass) {
-							const serverAuth = btoa(`${serverUser}:${serverPass}`);
-							headers = {
-								Authorization: `Basic ${serverAuth}`,
-								"X-WP-Authorization": `Basic ${auth}`
-							};
-							claudeCommand = `claude mcp add --transport http wpbakery-uncode-mcp ${endpoint} \\\n  --header "Authorization: Basic ${serverAuth}" \\\n  --header "X-WP-Authorization: Basic ${auth}"`;
-							proxyEnv += `\nWP_SERVER_USERNAME: "${serverUser}"\nWP_SERVER_PASSWORD: "${serverPass}"`;
-						}
-
-						const base = {
-							mcpServers: {
-								"wpbakery-uncode-mcp": {
-									type: "http",
-									url: endpoint,
-									headers: headers
-								}
-							}
-						};
-						grid.innerHTML = '';
-						grid.appendChild(makeCard('Claude Code (`claude mcp add`)', claudeCommand));
-						grid.appendChild(makeCard('Claude Code / Codex / Cursor (.mcp.json / .cursor/mcp.json)', JSON.stringify(base, null, 2)));
-						grid.appendChild(makeCard('Google Antigravity / Windsurf (mcp_config.json)', JSON.stringify({ mcpServers: {"wpbakery-uncode-mcp": { serverUrl: endpoint, headers: headers } } }, null, 2)));
-						grid.appendChild(makeCard('Stdio Proxy Env Setup', proxyEnv));
-						grid.appendChild(makeNoteCard('Claude Desktop Note', 'Remote Claude Desktop connectors may require authless or OAuth-compatible servers. This Basic Auth endpoint is better used with Claude Code, Codex, Cursor, or other clients that support custom headers.'));
-						passwordInput.value = '';
-						passwordInput.type = 'password';
-						togglePasswordButton.textContent = 'Show';
-						togglePasswordButton.setAttribute('aria-pressed', 'false');
-					});
-
-					document.getElementById('wpbakery-mcp-enable-all')?.addEventListener('click', () => {
-						document.querySelectorAll('input[type=checkbox][name="<?php echo esc_js( WPBAKERY_UNCODE_MCP_DISABLED_TOOLS_OPTION ); ?>[]"]').forEach(el => el.checked = true);
-					});
-					document.getElementById('wpbakery-mcp-disable-all')?.addEventListener('click', () => {
-						document.querySelectorAll('input[type=checkbox][name="<?php echo esc_js( WPBAKERY_UNCODE_MCP_DISABLED_TOOLS_OPTION ); ?>[]"]').forEach(el => el.checked = false);
-					});
-				})();
-				</script>
+				<?php $this->render_connect_panel( $endpoint, $has_server_basic_auth ); ?>
+				<?php $this->render_connections(); ?>
+				<?php $this->render_manual_setup( $endpoint ); ?>
 			<?php endif; ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * @return array<string, string> Ids used by assets/client-setup.js => labels.
+	 */
+	private function apps(): array {
+		return array(
+			'claude-code'    => 'Claude Code',
+			'claude-desktop' => 'Claude Desktop / web',
+			'cursor'         => 'Cursor',
+			'codex'          => 'Codex',
+			'other'          => __( 'Other', 'wpbakery-uncode-mcp' ),
+		);
+	}
+
+	public function handle_connect(): void {
+		check_ajax_referer( 'wumcp_connections' );
+		$made = WPBakery_Uncode_MCP_Connections::create( sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) ) );
+		if ( is_wp_error( $made ) ) {
+			wp_send_json_error( array( 'message' => $made->get_error_message() ) );
+		}
+
+		nocache_headers();
+		$row = '';
+		foreach ( WPBakery_Uncode_MCP_Connections::all() as $connection ) {
+			if ( $made['uuid'] === $connection['uuid'] ) {
+				$row = $this->connection_row( $connection );
+			}
+		}
+		wp_send_json_success( $made + array( 'row' => $row ) );
+	}
+
+	public function handle_disconnect(): void {
+		check_ajax_referer( 'wumcp_connections' );
+		$done = WPBakery_Uncode_MCP_Connections::disconnect( absint( $_POST['user_id'] ?? 0 ), sanitize_text_field( wp_unslash( $_POST['uuid'] ?? '' ) ) );
+		if ( is_wp_error( $done ) ) {
+			wp_send_json_error( array( 'message' => $done->get_error_message() ) );
+		}
+		wp_send_json_success();
+	}
+
+	private function render_connect_panel( string $endpoint, bool $has_server_auth ): void {
+		$reason = WPBakery_Uncode_MCP_Connections::unavailable_reason();
+		?>
+		<div class="card">
+			<h2><?php esc_html_e( 'Connect an AI app', 'wpbakery-uncode-mcp' ); ?></h2>
+			<?php if ( '' !== $reason ) : ?>
+				<div class="wpbakery-uncode-mcp-warning"><?php echo esc_html( $reason ); ?></div>
+			<?php else : ?>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: user name */
+						esc_html__( 'The app will work as you (%s), using only the tools switched on in the Tools tab.', 'wpbakery-uncode-mcp' ),
+						esc_html( wp_get_current_user()->user_login )
+					);
+					?>
+				</p>
+				<fieldset class="wpbakery-uncode-mcp-apps">
+					<legend class="screen-reader-text"><?php esc_html_e( 'App', 'wpbakery-uncode-mcp' ); ?></legend>
+					<?php foreach ( $this->apps() as $app => $label ) : ?>
+						<label><input type="radio" name="wumcp-app" value="<?php echo esc_attr( $app ); ?>" data-label="<?php echo esc_attr( $label ); ?>" <?php checked( 'claude-code', $app ); ?> /> <?php echo esc_html( $label ); ?></label>
+					<?php endforeach; ?>
+				</fieldset>
+				<p>
+					<label for="wumcp-name"><?php esc_html_e( 'Name in the list below', 'wpbakery-uncode-mcp' ); ?></label>
+					<input id="wumcp-name" type="text" class="regular-text" value="Claude Code" maxlength="80" />
+				</p>
+				<p id="wumcp-app-note" class="wpbakery-uncode-mcp-warning" hidden></p>
+				<p><button type="button" class="button button-primary" id="wumcp-connect"><?php esc_html_e( 'Connect', 'wpbakery-uncode-mcp' ); ?></button></p>
+				<div id="wumcp-result" role="status"></div>
+			<?php endif; ?>
+
+			<p><label><input type="checkbox" id="wumcp-use-server-auth" <?php checked( $has_server_auth ); ?> /> <?php esc_html_e( 'This site asks for a second password before it loads (a staging password)', 'wpbakery-uncode-mcp' ); ?></label></p>
+			<div id="wumcp-server-auth" class="wpbakery-uncode-mcp-kv" <?php echo $has_server_auth ? '' : 'hidden'; ?>>
+				<label for="wumcp-server-user"><?php esc_html_e( 'Staging username', 'wpbakery-uncode-mcp' ); ?></label>
+				<input id="wumcp-server-user" type="text" autocomplete="off" />
+				<label for="wumcp-server-pass"><?php esc_html_e( 'Staging password', 'wpbakery-uncode-mcp' ); ?></label>
+				<input id="wumcp-server-pass" type="password" autocomplete="off" spellcheck="false" />
+			</div>
+		</div>
+		<?php
+	}
+
+	private function render_connections(): void {
+		$connections = WPBakery_Uncode_MCP_Connections::all();
+		?>
+		<div class="card">
+			<h2><?php esc_html_e( 'Connections', 'wpbakery-uncode-mcp' ); ?></h2>
+			<table class="widefat striped" id="wumcp-connections" <?php echo $connections ? '' : 'hidden'; ?>>
+				<thead><tr>
+					<th scope="col"><?php esc_html_e( 'Name', 'wpbakery-uncode-mcp' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Works as', 'wpbakery-uncode-mcp' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Created', 'wpbakery-uncode-mcp' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Last used', 'wpbakery-uncode-mcp' ); ?></th>
+					<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'wpbakery-uncode-mcp' ); ?></span></th>
+				</tr></thead>
+				<tbody>
+					<?php
+					foreach ( $connections as $connection ) {
+						echo $this->connection_row( $connection ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in connection_row().
+					}
+					?>
+				</tbody>
+			</table>
+			<p id="wumcp-no-connections" <?php echo $connections ? 'hidden' : ''; ?>><?php esc_html_e( 'No AI app is connected yet.', 'wpbakery-uncode-mcp' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Turning this plugin off removes every connection. Passwords you made by hand are not listed and are not removed.', 'wpbakery-uncode-mcp' ); ?></p>
+		</div>
+		<?php
+	}
+
+	private function connection_row( array $connection ): string {
+		$date = static fn( int $time ): string => $time ? wp_date( get_option( 'date_format' ), $time ) : __( 'Never', 'wpbakery-uncode-mcp' );
+		return sprintf(
+			'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td><button type="button" class="button wumcp-disconnect" data-user="%d" data-uuid="%s">%s</button></td></tr>',
+			esc_html( $connection['name'] ),
+			esc_html( $connection['user'] ),
+			esc_html( $date( $connection['created'] ) ),
+			esc_html( $date( $connection['last_used'] ) ),
+			$connection['user_id'],
+			esc_attr( $connection['uuid'] ),
+			esc_html__( 'Disconnect', 'wpbakery-uncode-mcp' )
+		);
+	}
+
+	private function render_manual_setup( string $endpoint ): void {
+		?>
+		<details class="card">
+			<summary><strong><?php esc_html_e( 'Set up by hand', 'wpbakery-uncode-mcp' ); ?></strong></summary>
+			<p><?php esc_html_e( 'Address:', 'wpbakery-uncode-mcp' ); ?> <code id="wpbakery-mcp-endpoint"><?php echo esc_html( $endpoint ); ?></code></p>
+			<p>
+				<?php
+				printf(
+					/* translators: %s: application passwords link */
+					esc_html__( 'Use this with a password you create yourself in %s. Unlike a connection made above, that password works on all of WordPress, not only this plugin.', 'wpbakery-uncode-mcp' ),
+					'<a href="' . esc_url( admin_url( 'profile.php#application-passwords-section' ) ) . '">' . esc_html__( 'Users > Profile > Application Passwords', 'wpbakery-uncode-mcp' ) . '</a>'
+				);
+				?>
+			</p>
+			<div class="wpbakery-uncode-mcp-kv">
+				<label for="wpbakery-mcp-username"><?php esc_html_e( 'WP Username', 'wpbakery-uncode-mcp' ); ?></label>
+				<input id="wpbakery-mcp-username" type="text" value="<?php echo esc_attr( wp_get_current_user()->user_login ); ?>" />
+				<label for="wpbakery-mcp-password"><?php esc_html_e( 'WP Application Password', 'wpbakery-uncode-mcp' ); ?></label>
+				<input id="wpbakery-mcp-password" type="password" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx" autocomplete="off" spellcheck="false" />
+			</div>
+			<p><button type="button" class="button" id="wpbakery-mcp-generate"><?php esc_html_e( 'Generate', 'wpbakery-uncode-mcp' ); ?></button></p>
+			<div class="wpbakery-uncode-mcp-warning">
+				<strong><?php esc_html_e( 'Treat the generated config like a secret.', 'wpbakery-uncode-mcp' ); ?></strong>
+				<?php esc_html_e( 'Anyone who has it can act as your WordPress user. Do not share screenshots of it or paste it into a chat.', 'wpbakery-uncode-mcp' ); ?>
+			</div>
+			<div id="wpbakery-mcp-config-grid" role="status"></div>
+		</details>
 		<?php
 	}
 

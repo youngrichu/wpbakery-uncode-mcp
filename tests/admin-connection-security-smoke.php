@@ -126,6 +126,16 @@ if ( ! function_exists( 'checked' ) ) {
 	}
 }
 
+class WPBakery_Uncode_MCP_Connections {
+	const ROUTE = '/mcp/wpbakery-uncode-mcp-server';
+	public static function unavailable_reason(): string {
+		return '';
+	}
+	public static function all(): array {
+		return array();
+	}
+}
+
 require_once __DIR__ . '/../includes/admin/class-admin.php';
 
 $_GET['tab'] = 'connection';
@@ -137,10 +147,13 @@ $admin->render_page();
 $output = (string) ob_get_clean();
 
 assert( str_contains( $output, 'id="wpbakery-mcp-password" type="password"' ) );
+assert( str_contains( $output, 'id="wumcp-server-pass" type="password"' ) );
 assert( str_contains( $output, 'Treat the generated config like a secret' ) );
-assert( str_contains( $output, 'Claude Code works best with its official `claude mcp add` command.' ) );
-assert( str_contains( $output, "passwordInput.value = '';" ) );
-assert( str_contains( $output, 'claude mcp add --transport http wpbakery-uncode-mcp' ) );
-assert( str_contains( $output, 'passwordInput.type = passwordInput.type === \'password\' ? \'text\' : \'password\'' ) );
+assert( str_contains( $output, 'id="wumcp-connect"' ) );
+
+$script = (string) file_get_contents( __DIR__ . '/../assets/connect.js' );
+assert( str_contains( $script, "password.value = '';" ) );
+assert( ! str_contains( $script, 'innerHTML' ) );
+assert( ! preg_match( '/localStorage|sessionStorage|console\./', $script ) );
 
 echo "admin-connection-security-smoke: ok\n";
