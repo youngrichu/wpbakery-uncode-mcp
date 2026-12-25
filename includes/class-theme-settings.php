@@ -117,6 +117,13 @@ class WPBakery_Uncode_MCP_Theme_Settings {
 			$switches[ $label ] = 'on' === get_option( $option ) ? 'on' : 'off';
 		}
 
+		if ( '' !== $section || '' !== $search ) {
+			return array(
+				'settings' => array_slice( $found, 0, max( 1, $limit ) ),
+				'total'    => count( $found ),
+			);
+		}
+
 		return array(
 			'sections'                => array_map(
 				static function ( $id, $title ) {
@@ -128,8 +135,8 @@ class WPBakery_Uncode_MCP_Theme_Settings {
 				array_keys( $sections ),
 				$sections
 			),
-			'settings'                => array_slice( $found, 0, max( 1, $limit ) ),
-			'total'                   => count( $found ),
+			'settings'                => array(),
+			'total'                   => count( $schema ),
 			'core_settings_read_only' => $switches,
 		);
 	}

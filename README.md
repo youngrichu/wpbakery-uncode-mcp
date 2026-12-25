@@ -116,6 +116,11 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 
 - `wpbakery-uncode-mcp/create-page`
 - `wpbakery-uncode-mcp/get-page`
+- `wpbakery-uncode-mcp/publish-page`
+- `wpbakery-uncode-mcp/discard-page-changes`
+- `wpbakery-uncode-mcp/undo-last-publish`
+- `wpbakery-uncode-mcp/list-theme-settings`
+- `wpbakery-uncode-mcp/update-theme-settings`
 - `wpbakery-uncode-mcp/update-page-content`
 - `wpbakery-uncode-mcp/build-shortcode`
 - `wpbakery-uncode-mcp/insert-shortcode`
@@ -158,6 +163,23 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `wpbakery-uncode-mcp/restore-theme-options-snapshot`
 - `wpbakery-uncode-mcp/compose-hero-section`
 
+## Drafts, publishing and undo
+
+- `create-page` always makes a draft.
+- Edits to a live page go to a waiting copy with a preview link. Visitors see no change until `publish-page` is called.
+- `publish-page` stops if someone changed the live page in the meantime. `discard-page-changes` drops the waiting copy.
+- `undo-last-publish` puts the page back to how it was before the last publish, up to ten times. It stops if the page was changed since. Saving an AI-made page in the WPBakery editor for the first time counts as a change, because Uncode adds its default page settings.
+- Theme options have no draft. `update-theme-settings` changes the whole site at once, after saving a snapshot. `restore-last-snapshot` reverses it.
+
+## Theme settings
+
+`list-theme-settings` reads Uncode's own list, by section (as in Theme Options) or search text, with allowed choices. `update-theme-settings` refuses unknown names and invalid values. Older tools that relied on guessed names, such as `update-menu-layout`, are off by default.
+
+## Tests
+
+- `for t in tests/*-smoke.php; do php "$t"; done` needs no WordPress.
+- `tests/run-site-tests.sh` runs inside a local Uncode site through WP-CLI. Set `MCP_TEST_WP` to your `wp` command. It refuses to run unless `WP_ENVIRONMENT_TYPE` is `local`.
+
 ## Notes for Uncode
 
 - Uncode-specific tools intentionally restrict writable meta keys to `uncode_` and `_uncode_` prefixes.
@@ -166,7 +188,7 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 
 ## Suggested Theme Options Workflow
 
-1. Call `discover-theme-option-keys` to identify real keys on your site (CSS/JS/navigation/layout buckets).
+1. Call `list-theme-settings` to find the setting, then `update-theme-settings` to change it.
 2. Use `get-theme-option-path` to inspect the exact nested value before changing it.
 3. Use `update-theme-option-path` for targeted nested changes (set `create_missing=true` only when needed).
 4. Use `upsert-theme-css-block` for CSS sections you want to maintain over time without overwriting everything.

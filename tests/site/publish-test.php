@@ -83,6 +83,17 @@ $r = $edit( $next, 'Separate page' );
 $GLOBALS['mcp_test_posts'][] = (int) get_post_meta( $next, '_wumcp_waiting_copy', true );
 mcp_check( 'a copy published by hand is its own page', ! is_wp_error( $r ) && $next === $r['live_post_id'], $r );
 
+// Failed or empty requests leave nothing waiting.
+$clean  = mcp_page( $text( 'Clean' ), 'publish' );
+$mangle = static function ( $c ) { return str_replace( 'Precious', '', $c ); };
+add_filter( 'content_save_pre', $mangle );
+$r = $edit( $clean, 'Precious' );
+$u = $data->update_page_content( $clean, $text( 'Precious' ) );
+remove_filter( 'content_save_pre', $mangle );
+mcp_check( 'a failed first edit leaves no copy', mcp_is_error( $r, 'save_mismatch' ) && mcp_is_error( $u, 'save_mismatch' ) && ! metadata_exists( 'post', $clean, '_wumcp_waiting_copy' ), $r );
+$r = $data->update_uncode_meta( $clean, array( 'siteurl' => 'x' ) );
+mcp_check( 'no valid page setting leaves no copy', mcp_is_error( $r, 'no_uncode_keys' ) && ! metadata_exists( 'post', $clean, '_wumcp_waiting_copy' ), $r );
+
 // First publish of a draft, and undoing it.
 $first = mcp_page( $text( 'First' ) );
 $r     = $data->publish_page( $first );

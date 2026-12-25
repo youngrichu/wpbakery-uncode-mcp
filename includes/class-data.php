@@ -254,11 +254,7 @@ class WPBakery_Uncode_MCP_Data {
 				$result['content'],
 				current_user_can( 'unfiltered_html' )
 			);
-			$target = $this->pages->edit_target( $post_id );
-			if ( is_wp_error( $target ) ) {
-				return $target;
-			}
-			$saved  = $this->pages->save_content( $target, $stored );
+			$saved  = $this->pages->save_edit( $post_id, $stored );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
@@ -384,11 +380,7 @@ class WPBakery_Uncode_MCP_Data {
 			return $raw_check;
 		}
 
-		$target = $this->pages->edit_target( $post_id );
-		if ( is_wp_error( $target ) ) {
-			return $target;
-		}
-		$post = get_post( $target );
+		$post = get_post( $this->pages->read_target( $post_id ) );
 
 		$incoming = wpbakery_uncode_mcp_content_for_storage( $content, current_user_can( 'unfiltered_html' ) );
 		$current  = (string) $post->post_content;
@@ -401,7 +393,7 @@ class WPBakery_Uncode_MCP_Data {
 			$next = $incoming;
 		}
 
-		$result = $this->pages->save_content( $target, $next );
+		$result = $this->pages->save_edit( $post_id, $next );
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -472,27 +464,29 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
 
+		$clean = array();
+		foreach ( $meta as $raw_key => $raw_value ) {
+			$key = sanitize_key( (string) $raw_key );
+			if ( $this->is_allowed_uncode_meta_key( $key ) ) {
+				$clean[ $key ] = $this->sanitize_meta_value( $raw_value );
+			}
+		}
+		if ( empty( $clean ) ) {
+			return new WP_Error( 'no_uncode_keys', __( 'No Uncode page settings to update. Names start with _uncode_ or uncode_.', 'wpbakery-uncode-mcp' ) );
+		}
+
 		$target = $this->pages->edit_target( $post_id );
 		if ( is_wp_error( $target ) ) {
 			return $target;
 		}
-
-		$updated = array();
-		foreach ( $meta as $raw_key => $raw_value ) {
-			$key = sanitize_key( (string) $raw_key );
-			if ( ! $this->is_allowed_uncode_meta_key( $key ) ) {
-				continue;
-			}
-
-			$value = $this->sanitize_meta_value( $raw_value );
+		foreach ( $clean as $key => $value ) {
 			update_post_meta( $target, $key, wp_slash( $value ) );
-			$updated[] = $key;
 		}
 
 		return $this->pages->describe( $post_id ) + array(
 			'success'      => true,
 			'post_id'      => $post_id,
-			'updated_keys' => array_values( array_unique( $updated ) ),
+			'updated_keys' => array_keys( $clean ),
 		);
 	}
 

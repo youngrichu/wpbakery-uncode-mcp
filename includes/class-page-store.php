@@ -32,6 +32,9 @@ class WPBakery_Uncode_MCP_Page_Store {
 	 * @return string[]
 	 */
 	public static function label_copy( $states, $post ) {
+		if ( ! $post instanceof WP_Post ) {
+			return $states;
+		}
 		$store = new self();
 		$live  = $store->live_id( $post->ID );
 		if ( $live !== $post->ID ) {
@@ -98,6 +101,24 @@ class WPBakery_Uncode_MCP_Page_Store {
 		update_post_meta( $post_id, self::WAITING, $copy_id );
 		update_post_meta( $post_id, self::BASE, $this->hash( $state ) );
 		return $copy_id;
+	}
+
+	/**
+	 * Save an edit where it belongs: on the draft itself, or on a live page's waiting copy.
+	 *
+	 * @return true|WP_Error
+	 */
+	public function save_edit( int $post_id, string $content ) {
+		$had_copy = (bool) $this->waiting_copy( $post_id );
+		$target   = $this->edit_target( $post_id );
+		if ( is_wp_error( $target ) ) {
+			return $target;
+		}
+		$saved = $this->save_content( $target, $content );
+		if ( is_wp_error( $saved ) && ! $had_copy && $target !== $post_id ) {
+			$this->remove_copy( $post_id, $target );
+		}
+		return $saved;
 	}
 
 	/**
@@ -280,7 +301,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 	}
 
 	private function hash( array $state ): string {
-		return md5( (string) maybe_serialize( $state ) );
+		return hash( 'sha256', (string) maybe_serialize( $state ) );
 	}
 
 	private function versions( int $live ): array {
