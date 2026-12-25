@@ -4,7 +4,7 @@
 import { loginFor, requireSafeAddress, webLink } from './store.mjs';
 
 const PREFIX = 'wpbakery-uncode-mcp-';
-const NEEDS = '0.5.0';
+const NEEDS = '0.6.0';
 const SESSION_NOT_FOUND = -32005;
 const TOOL_NOT_FOUND = -32003;
 
@@ -65,7 +65,7 @@ function problem( { status, data } ) {
 	if ( status >= 500 && ! [ 520, 521, 522, 523, 524 ].includes( status ) || data ) {
 		return new SiteError( 'unreachable', `The site had an error (status ${ status }). Check that it opens in a browser.` );
 	}
-	return new SiteError( 'blocked', `Something in front of WordPress answered instead (status ${ status }). This is usually a firewall or security plugin. Allow this address there: ${ '/mcp/wpbakery-uncode-mcp-server' }` );
+	return new SiteError( 'blocked', `Something in front of WordPress answered instead (status ${ status }). This is usually a firewall or security plugin. Allow this address there: /mcp/wpbakery-uncode-mcp-server` );
 }
 
 /* Sessions, kept while the program runs. The login is part of the key, so a new login starts a new one. */

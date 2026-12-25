@@ -80,7 +80,7 @@ export async function startPage() {
 
 	const server = createServer( async ( req, res ) => {
 		const send = ( status, type, body ) => res.writeHead( status, { ...SAFETY, 'Content-Type': type } ).end( body );
-		const json = ( status, data ) => send( status, 'application/json', JSON.stringify( data ) );
+		const json = ( status, data ) => res.writeHead( status, { ...SAFETY, 'Content-Type': 'application/json' } ).end( JSON.stringify( data ) );
 		const [ , given, path, query ] = req.url.match( /^\/([\w-]+)\/([\w./-]*)(?:\?(.*))?$/ ) ?? [];
 		// The Host check stops other websites that point their own name at this Mac.
 		if ( ! given || ! allowed( given ) || `http://${ req.headers.host }` !== origin ) {

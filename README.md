@@ -41,6 +41,7 @@ On WordPress multisite, activate this plugin for the whole network. Logins are s
 | Claude Desktop / web | Steps for a custom connector. The site must be public, on HTTPS and the standard port |
 | Cursor | JSON for `.cursor/mcp.json` |
 | Codex | TOML for `~/.codex/config.toml` |
+| WP Hub | A code to paste into WP Hub, for people with many sites. See below |
 | Other | JSON that most apps accept |
 
 Each site gets its own name in the app, such as `example-com`.
@@ -50,6 +51,21 @@ If the test fails, the page says why. Common causes:
 - **Wordfence** switches off WordPress Application Passwords. Turn off "Disable WordPress application passwords" under All Options > Brute Force Protection.
 - **A staging password** in front of the site. Tick the box on the page and enter it. It is not saved.
 - **A host that removes the `Authorization` header.** The page switches to `X-WP-Authorization` by itself.
+
+## WP Hub: many sites, one connection
+
+WP Hub is a small program for your Mac. It shows all your sites on one page, with their status and what AI apps changed, and gives AI apps one connection that reaches every site. It needs Node.js 20 or newer and is not part of the plugin that goes on sites.
+
+1. Run `node hub/hub.mjs install`. It copies itself to `~/Library/Application Support/WP Hub/` and opens the page. Run it again to update.
+2. On the page, open **Connect your AI apps** and follow the steps for your app, once per app.
+3. On each site, open `Settings > WPBakery MCP`, choose **WP Hub**, click **Connect** and paste the code into the page.
+
+To open the page later: `node ~/Library/Application\ Support/WP\ Hub/hub.mjs page`. AI apps do not need the page to be open.
+
+- Every edit has to name its site. If you do not say which, the AI is told to ask.
+- Logins are kept in the Mac keychain, and each is sent only to its own site.
+- Tools that are off by default are not offered through the hub.
+- If tools change in the plugin, run `UPDATE_HUB_TOOLS=1 tests/run-site-tests.sh hub-tools`. Test the hub with `node --test tests/hub/*-test.mjs`.
 
 ## What a connection can do
 

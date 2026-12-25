@@ -53,10 +53,10 @@ test( 'statuses', async () => {
 	const change = { time: '2026-12-25T10:00:00Z', connection: 'WP Hub', user: 'admin', summary: 'Theme setting: <b>', result: 'live', url: 'javascript:alert(1)', title: 'x', details: { secret: 1 } };
 	const ok = await status( { tools: { 'list-changes': () => ( { changes: [ change, 'junk' ] } ) } } );
 	assert.equal( ok.status, 'ok' );
-	assert.equal( ok.version, '0.5.0' );
+	assert.equal( ok.version, '0.6.0' );
 	assert.deepEqual( ok.changes, [ { time: change.time, connection: 'WP Hub', user: 'admin', summary: 'Theme setting: <b>', result: 'live', url: '' } ] );
 
-	assert.equal( ( await status( { version: 'v0.4.0' } ) ).status, 'update' );
+	assert.equal( ( await status( { version: 'v0.5.0' } ) ).status, 'update' );
 	assert.equal( ( await status( { auth: 'Basic nope' } ) ).status, 'refused' );
 	const staging = await status( html( 401 ) );
 	assert.equal( staging.status, 'refused' );

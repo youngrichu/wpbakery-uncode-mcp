@@ -113,7 +113,7 @@
 		if ( $( 'setup' ).childElementCount ) {
 			return;
 		}
-		$( 'setup' ).append( ...setup.map( ( { app, how, text } ) => {
+		$( 'setup' ).replaceChildren( ...setup.map( ( { app, how, text } ) => {
 			const code = el( 'pre', { textContent: text, tabIndex: 0 } );
 			const copy = button( 'Copy', async () => {
 				await navigator.clipboard.writeText( text ).then( () => ( copy.textContent = 'Copied' ), () => {

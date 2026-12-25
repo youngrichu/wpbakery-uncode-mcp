@@ -12,6 +12,7 @@ const DEFAULT_DIR = join( homedir(), 'Library/Application Support/WP Hub' );
 export const DIR = process.env.WP_HUB_DIR || DEFAULT_DIR;
 const FILE = join( DIR, 'sites.json' );
 const SERVICE = DIR === DEFAULT_DIR ? 'WP Hub' : `WP Hub ${ DIR.replace( /[^\w/.-]/g, '_' ) }`;
+const NOT_FOUND = 44; // What the keychain tool answers when there is no such entry.
 
 /* Sites */
 
@@ -69,7 +70,10 @@ export function renameSite( id, wanted ) {
 }
 
 export async function removeSite( id ) {
-	await security( [ 'delete-generic-password', '-s', SERVICE, '-a', id ] );
+	const { status } = await security( [ 'delete-generic-password', '-s', SERVICE, '-a', id ] );
+	if ( status && NOT_FOUND !== status ) {
+		throw new Error( 'The Mac keychain did not delete the login. Unlock the keychain and try again.' );
+	}
 	saveSites( listSites().filter( ( site ) => site.id !== id ) );
 }
 

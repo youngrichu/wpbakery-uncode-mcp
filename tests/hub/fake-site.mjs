@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { after } from 'node:test';
 import { endpoint } from './helpers.mjs';
 
-export async function fakeSite( { version = 'v0.5.0', auth, tools = {}, answer } = {} ) {
+export async function fakeSite( { version = 'v0.6.0', auth, tools = {}, answer } = {} ) {
 	const seen = [];
 	let sessions = new Set(), count = 0;
 	const server = createServer( async ( req, res ) => {

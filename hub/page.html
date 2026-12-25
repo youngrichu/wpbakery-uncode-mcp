@@ -26,7 +26,8 @@ button.link { border: 0; padding: .25rem .4rem; color: var(--accent); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: start; vertical-align: top; padding: .6rem .8rem; border-top: 1px solid var(--line); font-weight: normal; overflow-wrap: anywhere; }
 thead th { border-top: 0; background: var(--soft); font-size: .9rem; color: var(--quiet); }
-tbody th { font-weight: 600; }
+tbody th { font-weight: 600; } tbody th .quiet { font-weight: normal; }
+thead th:last-child:nth-child(4) { text-align: end; }
 .ok { color: var(--good); } .bad { color: var(--bad); }
 .actions { white-space: nowrap; text-align: end; }
 .empty { padding: 1rem; margin: 0; }

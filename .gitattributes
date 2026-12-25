@@ -1,0 +1,2 @@
+# WP Hub runs on the owner's Mac, so `git archive` leaves it out of the plugin.
+/hub export-ignore
