@@ -1,0 +1,717 @@
+{
+    "instructions": "Edits pages and theme settings on a live WordPress site built with WPBakery and Uncode. Before changing theme settings, theme CSS or theme JS, warn the user that the change shows on the whole live site at once, say what will change, and get a yes. Before publishing, share the preview link and get a yes. Afterwards, say how to reverse it: undo-last-publish for a page, restore-last-snapshot for theme settings. Page edits need no warning: they stay in a draft or a waiting copy until published.",
+    "tools": [
+        {
+            "name": "apply-content-ops",
+            "title": "Apply Content Operations",
+            "description": "Use when changing, inserting, moving, or deleting elements in one page.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    },
+                    "ops": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "op": {
+                                    "type": "string",
+                                    "enum": [
+                                        "set_attrs",
+                                        "set_content",
+                                        "insert",
+                                        "move",
+                                        "delete",
+                                        "ensure_ids",
+                                        "replace_content"
+                                    ]
+                                },
+                                "path": {
+                                    "type": "string"
+                                },
+                                "el_id": {
+                                    "type": "string"
+                                },
+                                "parent_path": {
+                                    "type": "string"
+                                },
+                                "parent_el_id": {
+                                    "type": "string"
+                                },
+                                "index": {
+                                    "type": "integer"
+                                },
+                                "attrs": {
+                                    "type": "object"
+                                },
+                                "content": {
+                                    "type": "string"
+                                },
+                                "shortcode": {
+                                    "type": "string"
+                                },
+                                "node": {
+                                    "type": "object"
+                                },
+                                "allow_empty": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "op"
+                            ]
+                        }
+                    },
+                    "dry_run": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "post_id",
+                    "ops"
+                ]
+            },
+            "annotations": {
+                "title": "Apply Content Operations",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "compose-hero-section",
+            "title": "Compose Hero Section",
+            "description": "Use when inserting a ready-made hero with a headline, subheadline, and button.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    },
+                    "headline": {
+                        "type": "string"
+                    },
+                    "subheadline": {
+                        "type": "string"
+                    },
+                    "button_text": {
+                        "type": "string"
+                    },
+                    "button_url": {
+                        "type": "string"
+                    },
+                    "background_image_id": {
+                        "type": "integer"
+                    },
+                    "position": {
+                        "type": "string",
+                        "enum": [
+                            "append",
+                            "prepend"
+                        ]
+                    }
+                },
+                "required": [
+                    "post_id",
+                    "headline"
+                ]
+            },
+            "annotations": {
+                "title": "Compose Hero Section",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "create-page",
+            "title": "Create WPBakery Page",
+            "description": "Use when creating a page or post before adding WPBakery content.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "draft",
+                            "pending"
+                        ]
+                    },
+                    "post_type": {
+                        "type": "string",
+                        "enum": [
+                            "page",
+                            "post"
+                        ]
+                    },
+                    "template": {
+                        "type": "string"
+                    },
+                    "content": {
+                        "type": "string"
+                    },
+                    "uncode_meta": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "title"
+                ]
+            },
+            "annotations": {
+                "title": "Create WPBakery Page",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "create-theme-options-snapshot",
+            "title": "Create Theme Options Snapshot",
+            "description": "Creates a restorable snapshot of current Uncode theme options.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Create Theme Options Snapshot",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "discard-page-changes",
+            "title": "Discard Page Changes",
+            "description": "Deletes the waiting changes to a live page for good. The live page stays as it is. Call only when the user asks.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Discard Page Changes",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "export-theme-options-diff",
+            "title": "Export Theme Options Diff",
+            "description": "Compares current Uncode options against a baseline snapshot and returns top-level key diff.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "baseline_snapshot_id": {
+                        "type": "string"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Export Theme Options Diff",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "get-content-tree",
+            "title": "Get Content Tree",
+            "description": "Use when you need the nested shortcode structure of a page before editing one element.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    },
+                    "path": {
+                        "type": "string"
+                    },
+                    "depth": {
+                        "type": "integer"
+                    },
+                    "full": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Get Content Tree",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "get-page",
+            "title": "Get Page Content",
+            "description": "Use when you need the page title, status, URLs, or rendered HTML.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    },
+                    "include_rendered": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Get Page Content",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "get-theme-option-path",
+            "title": "Get Theme Option Path",
+            "description": "Reads a nested value from Uncode theme options using dot path.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "path"
+                ]
+            },
+            "annotations": {
+                "title": "Get Theme Option Path",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "get-theme-options",
+            "title": "Get Uncode Theme Options",
+            "description": "Use when you need Uncode theme option keys or short values before editing one key.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "keys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "full": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Get Uncode Theme Options",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "get-uncode-meta",
+            "title": "Get Uncode Meta",
+            "description": "Use when reading Uncode post meta before changing page settings.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    },
+                    "keys": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Get Uncode Meta",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "get-wpbakery-element-definition",
+            "title": "Get WPBakery Element Definition",
+            "description": "Use when you need the accepted parameters for one element before setting attributes.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "tag": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "tag"
+                ]
+            },
+            "annotations": {
+                "title": "Get WPBakery Element Definition",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "list-changes",
+            "title": "List Changes",
+            "description": "Use when the user asks what AI apps changed on this site, when, or from which connection. Newest first, across all connections, not only this one. Does not include edits people made in wp-admin.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer",
+                        "description": "Only changes to this page."
+                    },
+                    "after_id": {
+                        "type": "integer",
+                        "description": "Only changes newer than this entry id."
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "At most 100. Default 20."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "List Changes",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "list-theme-options-snapshots",
+            "title": "List Theme Option Snapshots",
+            "description": "Lists available theme option snapshots.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "List Theme Option Snapshots",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "list-theme-settings",
+            "title": "List Theme Settings",
+            "description": "Use to find Uncode Theme Options by section or search text, with current values and allowed choices. Call with no input to see the sections.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "section": {
+                        "type": "string",
+                        "description": "Section title or id, such as Navbar, Footer, Typography or Customize."
+                    },
+                    "search": {
+                        "type": "string"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 200
+                    }
+                }
+            },
+            "annotations": {
+                "title": "List Theme Settings",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "list-wpbakery-elements",
+            "title": "List WPBakery Elements",
+            "description": "Use when you need the shortcode tags available in this WPBakery install.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "List WPBakery Elements",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "publish-page",
+            "title": "Publish Page",
+            "description": "Makes a draft, or the waiting changes to a live page, visible to visitors. First share the preview link and get a yes from the user.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Publish Page",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "restore-last-snapshot",
+            "title": "Restore Last Snapshot",
+            "description": "Restores the most recent snapshot for the option store. Affects the whole live site at once: warn the user, say what will change, and get a yes first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Restore Last Snapshot",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "restore-theme-options-snapshot",
+            "title": "Restore Theme Options Snapshot",
+            "description": "Restores Uncode theme options from a snapshot. Affects the whole live site at once: warn the user, say what will change, and get a yes first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "snapshot_id": {
+                        "type": "string"
+                    },
+                    "option_name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "snapshot_id"
+                ]
+            },
+            "annotations": {
+                "title": "Restore Theme Options Snapshot",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "undo-last-publish",
+            "title": "Undo Last Publish",
+            "description": "Puts a page back to how it was before its last publish-page call, at once and for visitors. Call only when the user asks.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Undo Last Publish",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "update-theme-css-js",
+            "title": "Update Theme CSS/JS",
+            "description": "Updates Uncode custom CSS and/or JS in theme options. Affects the whole live site at once: warn the user, say what will change, and get a yes first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "css": {
+                        "type": "string"
+                    },
+                    "js": {
+                        "type": "string"
+                    },
+                    "append": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Update Theme CSS/JS",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
+            "name": "update-theme-option-path",
+            "title": "Update Theme Option Path",
+            "description": "Updates a nested Uncode theme option using dot path. Affects the whole live site at once: warn the user, say what will change, and get a yes first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string"
+                    },
+                    "value": {},
+                    "create_missing": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "path",
+                    "value"
+                ]
+            },
+            "annotations": {
+                "title": "Update Theme Option Path",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "update-theme-settings",
+            "title": "Update Theme Settings",
+            "description": "Changes Uncode Theme Options across the whole live site at once. Use ids and choices from list-theme-settings. A snapshot is saved first; restore-last-snapshot reverses the change. Affects the whole live site at once: warn the user, say what will change, and get a yes first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "changes": {
+                        "type": "object",
+                        "description": "Setting id => new value."
+                    }
+                },
+                "required": [
+                    "changes"
+                ]
+            },
+            "annotations": {
+                "title": "Update Theme Settings",
+                "readOnlyHint": false,
+                "destructiveHint": true,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "update-uncode-meta",
+            "title": "Update Uncode Meta",
+            "description": "Use when changing Uncode post meta keys that start with uncode_ or _uncode_.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer"
+                    },
+                    "meta": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "post_id",
+                    "meta"
+                ]
+            },
+            "annotations": {
+                "title": "Update Uncode Meta",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "upsert-theme-css-block",
+            "title": "Upsert Theme CSS Block",
+            "description": "Creates or replaces a labeled CSS block in Uncode custom CSS. Affects the whole live site at once: warn the user, say what will change, and get a yes first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "option_name": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "css": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "label",
+                    "css"
+                ]
+            },
+            "annotations": {
+                "title": "Upsert Theme CSS Block",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        }
+    ]
+}
