@@ -32,6 +32,8 @@ foreach (
 		'wpbakery-uncode-mcp/update-wpbakery-element-param',
 		'wpbakery-uncode-mcp/set-wpbakery-element-visibility',
 		'wpbakery-uncode-mcp/set-wpbakery-output-debug',
+		'wpbakery-uncode-mcp/update-menu-layout',
+		'wpbakery-uncode-mcp/apply-brand-setup',
 	) as $slug
 ) {
 	assert( in_array( $slug, $defaults, true ) );

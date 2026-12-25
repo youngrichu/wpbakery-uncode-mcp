@@ -360,6 +360,8 @@ class WPBakery_Uncode_MCP_Admin {
 				'wpbakery-uncode-mcp/set-wpbakery-output-debug',
 			),
 			'Uncode Theme Options' => array(
+				'wpbakery-uncode-mcp/list-theme-settings',
+				'wpbakery-uncode-mcp/update-theme-settings',
 				'wpbakery-uncode-mcp/get-theme-options',
 				'wpbakery-uncode-mcp/update-theme-options',
 				'wpbakery-uncode-mcp/update-theme-css-js',

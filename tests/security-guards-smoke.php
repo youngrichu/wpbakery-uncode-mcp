@@ -7,6 +7,8 @@ function __($s){ return $s; }
 function current_user_can($c){ return in_array($c,$GLOBALS['caps'],true); }
 function sanitize_key($k){ return preg_replace('/[^a-z0-9_\-]/','',strtolower($k)); }
 function get_option($n,$d=null){ return $n==='uncode_theme_options'?array():$d; }
+define('WPBAKERY_UNCODE_MCP_DISABLED_TOOLS_OPTION','x');
+require __DIR__ . '/../includes/class-theme-settings.php';
 require __DIR__ . '/../includes/class-data.php';
 $d = (new ReflectionClass('WPBakery_Uncode_MCP_Data'))->newInstanceWithoutConstructor();
 $g = new ReflectionMethod($d,'guard_raw_theme_write'); $g->setAccessible(true);

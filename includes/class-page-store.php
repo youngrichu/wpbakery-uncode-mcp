@@ -58,6 +58,19 @@ class WPBakery_Uncode_MCP_Page_Store {
 	}
 
 	/**
+	 * Clear a supported page cache.
+	 *
+	 * @param int $post_id Post ID, or 0 for the whole site.
+	 */
+	public static function clear_cache( int $post_id ): string {
+		if ( ! defined( 'LSCWP_V' ) ) {
+			return 'no_supported_cache_found_a_cache_may_show_the_old_version';
+		}
+		$post_id ? do_action( 'litespeed_purge_post', $post_id ) : do_action( 'litespeed_purge_all' );
+		return 'cleared';
+	}
+
+	/**
 	 * @return int|WP_Error
 	 */
 	private function write_content( int $post_id, string $content ) {

@@ -11,9 +11,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPBakery_Uncode_MCP_Data {
 
-	/** Uncode's theme option arrays; the only options the theme tools may touch. */
-	const UNCODE_OPTION_NAMES = array( 'uncode_theme_options', 'ot_options', 'uncode_options' );
-
 	/**
 	 * WPBakery's raw HTML/JS elements store base64 payloads that kses can't see,
 	 * so only users who may post unfiltered HTML can save them.
@@ -48,9 +45,116 @@ class WPBakery_Uncode_MCP_Data {
 	 */
 	private $pages;
 
+	/**
+	 * @var WPBakery_Uncode_MCP_Theme_Settings
+	 */
+	private $theme;
+
 	public function __construct() {
 		$this->pages        = new WPBakery_Uncode_MCP_Page_Store();
 		$this->content_tree = new WPBakery_Uncode_MCP_Content_Tree();
+		$this->theme        = new WPBakery_Uncode_MCP_Theme_Settings();
+	}
+
+	/**
+	 * Find theme settings by section or text.
+	 *
+	 * @return array|WP_Error
+	 */
+	public function list_theme_settings( string $section = '', string $search = '', int $limit = 60 ) {
+		$resolved = $this->resolve_uncode_option_name();
+		if ( is_wp_error( $resolved ) ) {
+			return $resolved;
+		}
+		return $this->theme->list_settings( $section, $search, $limit, (array) get_option( $resolved, array() ) );
+	}
+
+	/**
+	 * Change theme settings by id. Every value must be valid or nothing is saved.
+	 *
+	 * @param array $changes Setting id => value.
+	 * @return array|WP_Error
+	 */
+	public function update_theme_settings( array $changes ) {
+		$resolved = $this->resolve_uncode_option_name();
+		if ( is_wp_error( $resolved ) ) {
+			return $resolved;
+		}
+		if ( empty( $changes ) ) {
+			return new WP_Error( 'missing_changes', __( 'changes is required.', 'wpbakery-uncode-mcp' ) );
+		}
+		$schema  = $this->theme->schema();
+		$unknown = array_diff( array_map( 'strval', array_keys( $changes ) ), array_keys( $schema ) );
+		if ( $unknown ) {
+			return $this->unknown_theme_setting( $unknown );
+		}
+		$stored = $this->store_theme_options( $resolved, array_merge( (array) get_option( $resolved, array() ), $changes ) );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
+		return array_merge(
+			array(
+				'success'      => true,
+				'updated_keys' => array_keys( $changes ),
+			),
+			$stored
+		);
+	}
+
+	/**
+	 * The only way theme options are written.
+	 *
+	 * @param string $name Resolved option name.
+	 * @param array  $next Full new option value.
+	 * @param bool   $check Whether to check names and values. Off when restoring a snapshot.
+	 * @return array|WP_Error
+	 */
+	private function store_theme_options( string $name, array $next, bool $check = true ) {
+		$old = get_option( $name, array() );
+		$old = is_array( $old ) ? $old : array();
+
+		if ( $check ) {
+			$unknown = $this->theme->unknown_keys( $old, $next );
+			if ( $unknown ) {
+				return $this->unknown_theme_setting( $unknown );
+			}
+			foreach ( $this->theme->schema() as $id => $setting ) {
+				if ( ! array_key_exists( $id, $next ) || ( array_key_exists( $id, $old ) && $old[ $id ] === $next[ $id ] ) ) {
+					continue;
+				}
+				$clean = $this->theme->validate( $setting, $next[ $id ], $next );
+				if ( is_wp_error( $clean ) ) {
+					return $clean;
+				}
+				$next[ $id ] = $clean;
+			}
+		}
+
+		if ( $next === $old ) {
+			return array( 'unchanged' => true );
+		}
+
+		$snapshot = $this->create_theme_options_snapshot( __( 'Before an AI change', 'wpbakery-uncode-mcp' ), $name, true );
+		if ( is_wp_error( $snapshot ) ) {
+			return $snapshot;
+		}
+		update_option( $name, $next );
+		if ( get_option( $name ) !== $next ) {
+			return new WP_Error( 'save_failed', __( 'WordPress did not save the theme options.', 'wpbakery-uncode-mcp' ) );
+		}
+
+		return array_merge( array( 'snapshot_id' => $snapshot['snapshot_id'] ), $this->theme->after_write() );
+	}
+
+	private function unknown_theme_setting( array $names ): WP_Error {
+		return new WP_Error(
+			'unknown_theme_setting',
+			sprintf(
+				/* translators: %s: setting names */
+				__( 'Uncode has no setting called: %s. Use list-theme-settings to find the right id.', 'wpbakery-uncode-mcp' ),
+				implode( ', ', $names )
+			)
+		);
 	}
 
 	/**
@@ -399,7 +503,7 @@ class WPBakery_Uncode_MCP_Data {
 	 * @return string|WP_Error
 	 */
 	public function resolve_uncode_option_name( string $option_name = '' ) {
-		$candidates  = self::UNCODE_OPTION_NAMES;
+		$candidates  = WPBakery_Uncode_MCP_Theme_Settings::option_names();
 		$option_name = sanitize_key( $option_name );
 		if ( '' !== $option_name ) {
 			// Only Uncode's own option arrays. Anything else would let a caller read
@@ -529,7 +633,10 @@ class WPBakery_Uncode_MCP_Data {
 		}
 
 		$next = array_merge( $current, $safe_changes );
-		update_option( $resolved, $next );
+		$stored = $this->store_theme_options( $resolved, $next );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'      => true,
@@ -566,12 +673,12 @@ class WPBakery_Uncode_MCP_Data {
 
 		$updates = array();
 		if ( '' !== $css ) {
-			$existing         = isset( $current['uncode_custom_css'] ) ? (string) $current['uncode_custom_css'] : '';
-			$updates['uncode_custom_css'] = $append ? trim( $existing . "\n\n" . $css ) : $css;
+			$existing         = isset( $current['_uncode_custom_css'] ) ? (string) $current['_uncode_custom_css'] : '';
+			$updates['_uncode_custom_css'] = $append ? trim( $existing . "\n\n" . $css ) : $css;
 		}
 		if ( '' !== $js ) {
-			$existing        = isset( $current['uncode_custom_js'] ) ? (string) $current['uncode_custom_js'] : '';
-			$updates['uncode_custom_js'] = $append ? trim( $existing . "\n\n" . $js ) : $js;
+			$existing        = isset( $current['_uncode_custom_js'] ) ? (string) $current['_uncode_custom_js'] : '';
+			$updates['_uncode_custom_js'] = $append ? trim( $existing . "\n\n" . $js ) : $js;
 		}
 
 		if ( empty( $updates ) ) {
@@ -579,7 +686,10 @@ class WPBakery_Uncode_MCP_Data {
 		}
 
 		$next = array_merge( $current, $updates );
-		update_option( $resolved, $next );
+		$stored = $this->store_theme_options( $resolved, $next );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'      => true,
@@ -716,13 +826,18 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'restricted_path', __( 'Path starts with a restricted key.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		$sanitized = $this->sanitize_meta_value( $value );
+		// A whole known setting is checked by type when stored; generic cleaning would flatten CSS.
+		$whole     = 1 === count( $segments ) && isset( $this->theme->schema()[ $segments[0] ] );
+		$sanitized = $whole ? $value : $this->sanitize_meta_value( $value );
 		$ok        = $this->array_set_by_path( $current, $segments, $sanitized, $create_missing );
 		if ( ! $ok ) {
 			return new WP_Error( 'path_not_found', __( 'Path not found. Set create_missing=true to create it.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'     => true,
@@ -760,7 +875,7 @@ class WPBakery_Uncode_MCP_Data {
 		if ( ! is_array( $current ) ) {
 			$current = array();
 		}
-		$existing = isset( $current['uncode_custom_css'] ) ? (string) $current['uncode_custom_css'] : '';
+		$existing = isset( $current['_uncode_custom_css'] ) ? (string) $current['_uncode_custom_css'] : '';
 
 		$start = "/* MCP-BLOCK:" . $label . ":START */";
 		$end   = "/* MCP-BLOCK:" . $label . ":END */";
@@ -768,13 +883,23 @@ class WPBakery_Uncode_MCP_Data {
 
 		$pattern = '/' . preg_quote( $start, '/' ) . '.*?' . preg_quote( $end, '/' ) . '/s';
 		if ( preg_match( $pattern, $existing ) ) {
-			$next = (string) preg_replace( $pattern, $block, $existing, 1 );
+			$next = (string) preg_replace_callback(
+				$pattern,
+				static function () use ( $block ) {
+					return $block;
+				},
+				$existing,
+				1
+			);
 		} else {
 			$next = trim( $existing . "\n\n" . $block );
 		}
 
-		$current['uncode_custom_css'] = $next;
-		update_option( $resolved, $current );
+		$current['_uncode_custom_css'] = $next;
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'     => true,
@@ -863,7 +988,10 @@ class WPBakery_Uncode_MCP_Data {
 			}
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -919,7 +1047,10 @@ class WPBakery_Uncode_MCP_Data {
 			}
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -985,7 +1116,10 @@ class WPBakery_Uncode_MCP_Data {
 			}
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -1048,7 +1182,10 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'no_logo_updates', __( 'No valid logo settings provided.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -1119,7 +1256,10 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'no_logo_link_updates', __( 'No valid logo link settings provided.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -1223,7 +1363,10 @@ class WPBakery_Uncode_MCP_Data {
 			}
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -1261,8 +1404,8 @@ class WPBakery_Uncode_MCP_Data {
 			'footer_layout'      => array( 'footer_layout', 'uncode_footer_layout', 'footer.layout.type' ),
 			'typography_body'    => array( 'body_font_family', 'font_body', 'typography_body_font', 'typography.body.font_family' ),
 			'typography_heading' => array( 'heading_font_family', 'font_headings', 'typography_headings_font', 'typography.headings.font_family' ),
-			'custom_css'         => array( 'uncode_custom_css', 'custom_css', 'theme_custom_css' ),
-			'custom_js'          => array( 'uncode_custom_js', 'custom_js', 'theme_custom_js' ),
+			'custom_css'         => array( '_uncode_custom_css', 'custom_css', 'theme_custom_css' ),
+			'custom_js'          => array( '_uncode_custom_js', 'custom_js', 'theme_custom_js' ),
 		);
 
 		$report = array();
@@ -1502,16 +1645,16 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'invalid_css', __( 'CSS must not contain HTML tags.', 'wpbakery-uncode-mcp' ) );
 		}
 		if ( isset( $settings['custom_css'] ) ) {
-			$existing = isset( $next['uncode_custom_css'] ) ? (string) $next['uncode_custom_css'] : '';
+			$existing = isset( $next['_uncode_custom_css'] ) ? (string) $next['_uncode_custom_css'] : '';
 			$label    = 'brand_setup';
 			$start    = "/* MCP-BLOCK:" . $label . ":START */";
 			$end      = "/* MCP-BLOCK:" . $label . ":END */";
 			$block    = $start . "\n" . trim( (string) $settings['custom_css'] ) . "\n" . $end;
 			$pattern  = '/' . preg_quote( $start, '/' ) . '.*?' . preg_quote( $end, '/' ) . '/s';
 			if ( preg_match( $pattern, $existing ) ) {
-				$next['uncode_custom_css'] = (string) preg_replace( $pattern, $block, $existing, 1 );
+				$next['_uncode_custom_css'] = (string) preg_replace( $pattern, $block, $existing, 1 );
 			} else {
-				$next['uncode_custom_css'] = trim( $existing . "\n\n" . $block );
+				$next['_uncode_custom_css'] = trim( $existing . "\n\n" . $block );
 			}
 		}
 
@@ -1990,7 +2133,10 @@ class WPBakery_Uncode_MCP_Data {
 			}
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -2045,7 +2191,10 @@ class WPBakery_Uncode_MCP_Data {
 			}
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -2112,7 +2261,10 @@ class WPBakery_Uncode_MCP_Data {
 			$updated_paths[] = $p;
 		}
 
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'       => true,
@@ -2148,7 +2300,10 @@ class WPBakery_Uncode_MCP_Data {
 		}
 
 		$updated_path = $this->set_first_matching_candidate_path( $current, $candidates, $value );
-		update_option( $resolved, $current );
+		$stored = $this->store_theme_options( $resolved, $current );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'      => true,
@@ -2164,7 +2319,7 @@ class WPBakery_Uncode_MCP_Data {
 	 * @param string $option_name Option store name.
 	 * @return array|WP_Error
 	 */
-	public function create_theme_options_snapshot( string $label = '', string $option_name = '' ) {
+	public function create_theme_options_snapshot( string $label = '', string $option_name = '', bool $automatic = false ) {
 		$resolved = $this->resolve_uncode_option_name( $option_name );
 		if ( is_wp_error( $resolved ) ) {
 			return $resolved;
@@ -2188,20 +2343,22 @@ class WPBakery_Uncode_MCP_Data {
 			'label'       => sanitize_text_field( $label ),
 			'option_name' => $resolved,
 			'created_at'  => $created_at,
+			'automatic'   => $automatic,
 			'data'        => $current,
 		);
 
-		// Keep last 20 snapshots to avoid unbounded growth.
-		if ( count( $snapshots ) > 20 ) {
-			uasort(
+		// Oldest first. Automatic snapshots have their own limit so they never push out manual ones.
+		$limit = $automatic ? 10 : 20;
+		$same  = array_keys(
+			array_filter(
 				$snapshots,
-				static function ( $a, $b ) {
-					return strcmp( (string) ( $a['created_at'] ?? '' ), (string) ( $b['created_at'] ?? '' ) );
+				static function ( $snapshot ) use ( $automatic ) {
+					return $automatic === ! empty( $snapshot['automatic'] );
 				}
-			);
-			while ( count( $snapshots ) > 20 ) {
-				array_shift( $snapshots );
-			}
+			)
+		);
+		foreach ( array_slice( $same, 0, max( 0, count( $same ) - $limit ) ) as $old_id ) {
+			unset( $snapshots[ $old_id ] );
 		}
 
 		update_option( 'wpbakery_uncode_mcp_theme_option_snapshots', $snapshots, false );
@@ -2288,11 +2445,14 @@ class WPBakery_Uncode_MCP_Data {
 			return new WP_Error( 'option_name_mismatch', __( 'Provided option_name does not match snapshot.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		if ( '' === $target_option || ! in_array( $target_option, self::UNCODE_OPTION_NAMES, true ) ) {
+		if ( '' === $target_option || ! in_array( $target_option, WPBakery_Uncode_MCP_Theme_Settings::option_names(), true ) ) {
 			return new WP_Error( 'invalid_snapshot', __( 'Snapshot option name is missing or not an Uncode option.', 'wpbakery-uncode-mcp' ) );
 		}
 
-		update_option( $target_option, $snapshot['data'] );
+		$stored = $this->store_theme_options( $target_option, $snapshot['data'], false );
+		if ( is_wp_error( $stored ) ) {
+			return $stored;
+		}
 
 		return array(
 			'success'      => true,

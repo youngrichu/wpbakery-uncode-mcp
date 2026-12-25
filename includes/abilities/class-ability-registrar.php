@@ -62,6 +62,10 @@ class WPBakery_Uncode_MCP_Ability_Registrar {
 		$theme_options->register();
 		$this->ability_names = array_merge( $this->ability_names, $theme_options->get_ability_names() );
 
+		$theme_settings = new WPBakery_Uncode_MCP_Theme_Settings_Abilities( $this->data );
+		$theme_settings->register();
+		$this->ability_names = array_merge( $this->ability_names, $theme_settings->get_ability_names() );
+
 		$composer = new WPBakery_Uncode_MCP_Composer_Abilities( $this->data );
 		$composer->register();
 		$this->ability_names = array_merge( $this->ability_names, $composer->get_ability_names() );
