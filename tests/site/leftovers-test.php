@@ -44,6 +44,11 @@ $one = mcp_page( 'Fine' );
 update_post_meta( $one, '_thumbnail_id', $sample );
 mcp_check( 'a sample featured image counts', array( 'sample_image' => 1 ) === $kinds( $data->publish_page( $one ) ) );
 
+$one = mcp_page( $row( '[vc_gallery][vc_single_image dynamic="yes"][vc_single_image media="' . $real . '"][uncode_pricing title="Gold" price="$150|per month" body="5GB|Feature one' . "\n" . '15|Users" button="url:%23|title:Sign%20up||"][/uncode_pricing]' ) );
+$got = $kinds( $data->publish_page( $one ) );
+ksort( $got );
+mcp_check( 'empty galleries and packed settings', array( 'dead_link' => 1, 'empty_image' => 1, 'sample_text' => 1 ) === $got, $got );
+
 if ( class_exists( 'Uncode_Wireframes' ) ) {
 	$lines = array_keys( WPBakery_Uncode_MCP_Sections::sample_lines() );
 	$long  = array_values( array_filter( $lines, static fn( $line ) => 8 < count( explode( ' ', $line ) ) ) );
@@ -52,6 +57,16 @@ if ( class_exists( 'Uncode_Wireframes' ) ) {
 	mcp_check( 'a sample sentence is found', array( 'sample_text' => 1 ) === $kinds( $data->publish_page( $one ) ), $long[0] );
 	$one = mcp_page( '' );
 	$data->insert_section( array( 'post_id' => $one, 'section_id' => 'wireframe:contents/Content-Features' ) );
+	$tables = $data->find_sections( array( 'group' => 'pricing tables', 'limit' => 100 ) )['sections'];
+	$free   = array();
+	foreach ( $tables as $table ) {
+		$got = ( new WPBakery_Uncode_MCP_Sections( new WPBakery_Uncode_MCP_Content_Tree() ) )->get( $table['section_id'] );
+		if ( ! WPBakery_Uncode_MCP_Leftovers::find( $got['content'] ) ) {
+			$free[] = $table['section_id'];
+		}
+	}
+	// This one only has words such as "Personal", which real pages use too.
+	mcp_check( 'no untouched pricing table gets past', array( 'wireframe:pricing-tables/Pricing-Table-In-Tabs' ) === $free, $free );
 	mcp_check( 'an untouched Wireframe is held', false === $data->publish_page( $one )['success'] );
 }
 false === $option ? delete_option( 'uncode_wireframes_placeholders' ) : update_option( 'uncode_wireframes_placeholders', $option );

@@ -11,7 +11,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class WPBakery_Uncode_MCP_Leftovers {
 	/** Uncode's stock phrases. Shorter ones, such as "Contact", are left alone because real pages use them. */
-	const STOCK = '/^\W*(headline|tagline|heading)\W*$|\b(short|medium|long)( length)?( display)? headline\b|\b(click the button|text on the button|change the colou?r to match|lorem ipsum)\b|@(yourwebsite|website|email)\.com\b/iu';
+	const STOCK = '/^\W*(headline|tagline|heading)\W*$|\b(short|medium|long)( length)?( display)? headline\b|\b(click the button|text on the button|change the colou?r to match|lorem ipsum|feature (one|two|three|four|five))\b|@(yourwebsite|website|email)\.com\b/iu';
+
+	/** Elements that show nothing without this setting. */
+	const NEEDS_IMAGE = array(
+		'vc_single_image'     => 'media',
+		'vc_gallery'          => 'medias',
+		'uncode_twentytwenty' => 'media_before',
+	);
 
 	/**
 	 * @param int $featured Featured image, or 0.
@@ -49,8 +56,13 @@ class WPBakery_Uncode_MCP_Leftovers {
 						}
 					}
 				}
+				$needs = self::NEEDS_IMAGE[ $node['tag'] ] ?? '';
+				// Older pages use "image", and a dynamic element takes the image from the page it is on.
+				if ( $needs && ! array_filter( array_intersect_key( $node['attrs'], array( $needs => 1, 'image' => 1, 'images' => 1, 'dynamic' => 1 ) ) ) ) {
+					$add( 'empty_image', $node['tag'], $node['tag'] );
+				}
 				foreach ( $node['attrs'] as $name => $value ) {
-					if ( str_contains( (string) $name, 'link' ) && preg_match( '/^url:(%23|#)(\||$)/', (string) $value ) ) {
+					if ( ( str_contains( (string) $name, 'link' ) || 'button' === $name ) && preg_match( '/^url:(%23|#)(\||$)/', (string) $value ) ) {
 						$add( 'dead_link', '#', $node['tag'] );
 					}
 				}
@@ -103,6 +115,20 @@ class WPBakery_Uncode_MCP_Leftovers {
 					// Titles and captions kept in settings. Anything with these signs is code, a link or a list.
 					if ( preg_match( '/title|text|caption|label|heading/', (string) $name ) && preg_match( '/\p{L} /u', (string) $value ) && ! preg_match( '/[|{}=<>]|:\/\//', (string) $value ) ) {
 						$raw[] = (string) $value;
+					} elseif ( in_array( $name, array( 'body', 'price', 'values', 'words', 'excerpt', 'address', 'button' ), true ) ) {
+						// Price lists, counters and the like pack several texts into one setting.
+						$value = rawurldecode( (string) $value );
+						$list  = json_decode( $value, true );
+						if ( is_array( $list ) ) {
+							array_walk_recursive(
+								$list,
+								static function ( $text ) use ( &$raw ): void {
+									$raw[] = (string) $text;
+								}
+							);
+						} else {
+							$raw[] = str_replace( '|', "\n", (string) preg_replace( '/(^|\|)(title:|(url|target|rel):[^|]*)/', '|', $value ) );
+						}
 					}
 				}
 			},
