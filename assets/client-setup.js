@@ -8,9 +8,13 @@
 
 	const apps = {
 		'claude-code': ( { name, endpoint, headers } ) => ( {
-			intro: 'Run this in a terminal, inside the folder where you work on this site. Then start Claude Code there' +
-				( pairs( headers ).length ? '.' : ', type /mcp, choose this site, and log in.' ),
+			intro: 'Run this in a terminal, inside the folder where you work on this site. Then start Claude Code there.',
 			text: `claude mcp add --transport http ${ name } "${ endpoint }"` + pairs( headers ).map( ( [ key, value ] ) => ` --header "${ key }: ${ value }"` ).join( '' ),
+			// No login in it, so the site can be there in every folder.
+			...( pairs( headers ).length ? {} : {
+				intro: 'Run these two lines in a terminal, one after the other. The second opens the browser: log in to WordPress and click Allow. Every person and every site needs this only once.',
+				text: `claude mcp add --transport http --scope user ${ name } "${ endpoint }"\nclaude mcp login ${ name }`,
+			} ),
 		} ),
 		'claude-desktop': ( { name, endpoint, headers } ) => {
 			const [ first, ...extra ] = pairs( headers );

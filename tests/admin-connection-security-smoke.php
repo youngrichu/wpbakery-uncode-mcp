@@ -126,6 +126,15 @@ if ( ! function_exists( 'checked' ) ) {
 	}
 }
 
+class WPBakery_Uncode_MCP_Setup {
+	public static function has_adapter(): bool {
+		return true;
+	}
+	public static function take_problem(): string {
+		return '';
+	}
+}
+
 class WPBakery_Uncode_MCP_Sign_In {
 	public static function is_on(): bool {
 		return false;

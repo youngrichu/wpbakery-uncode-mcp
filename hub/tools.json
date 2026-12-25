@@ -452,7 +452,8 @@
             "title": "Get Menus",
             "description": "Use to see the menus of the site, their items, and where each is shown.",
             "inputSchema": {
-                "type": "object"
+                "type": "object",
+                "properties": {}
             },
             "annotations": {
                 "title": "Get Menus",

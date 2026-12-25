@@ -56,7 +56,7 @@ mcp_check( 'renewal gives new tokens', is_array( $n ) && $n['access'] !== $t['ac
 $again = $S::renew( $t['refresh'], $app['id'] );
 mcp_check( 'asking twice gives the same tokens', $again['access'] === $n['access'] && $again['refresh'] === $n['refresh'], $again );
 mcp_check( 'another app cannot renew', mcp_is_error( $S::renew( $n['refresh'], 'https://evil.test/a' ), 'invalid_grant' ) && null !== $S::person( $n['access'] ) );
-mcp_check( 'a changed token does nothing', mcp_is_error( $S::renew( substr( $n['refresh'], 0, -1 ) . 'A', $app['id'] ), 'invalid_grant' ) && null !== $S::person( $n['access'] ) );
+mcp_check( 'a changed token does nothing', mcp_is_error( $S::renew( substr( $n['refresh'], 0, -1 ) . ( str_ends_with( $n['refresh'], 'A' ) ? 'Q' : 'A' ), $app['id'] ), 'invalid_grant' ) && null !== $S::person( $n['access'] ) );
 $age( 'access_expires', 61 );
 mcp_check( 'the old one, a minute later, ends the sign-in', mcp_is_error( $S::renew( $t['refresh'], $app['id'] ), 'invalid_grant' ) && null === $S::person( $n['access'] ) && array() === $S::all() );
 $a = $start();

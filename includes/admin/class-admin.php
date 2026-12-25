@@ -105,10 +105,6 @@ class WPBakery_Uncode_MCP_Admin {
 		$tab      = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'connection'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$disabled = wpbakery_uncode_mcp_get_disabled_tools();
 		$endpoint         = rest_url( 'mcp/wpbakery-uncode-mcp-server' );
-		$has_adapter      = class_exists( '\WP\MCP\Core\McpAdapter' );
-		$has_abilities    = function_exists( 'wp_register_ability' );
-		$has_wpbakery     = defined( 'WPB_VC_VERSION' );
-		$is_https              = 0 === strpos( site_url(), 'https://' );
 		$has_server_basic_auth = isset( $_SERVER['PHP_AUTH_USER'] ) || isset( $_SERVER['PHP_AUTH_PW'] );
 		?>
 		<div class="wrap wpbakery-uncode-mcp-wrap">
@@ -142,37 +138,12 @@ class WPBakery_Uncode_MCP_Admin {
 					<?php submit_button( __( 'Save Changes', 'wpbakery-uncode-mcp' ) ); ?>
 				</form>
 			<?php else : ?>
-				<div class="card" style="padding:16px;margin-top:12px;">
-					<h2><?php esc_html_e( 'Setup Checklist', 'wpbakery-uncode-mcp' ); ?></h2>
-					<p><?php esc_html_e( 'Complete all required items before connecting an AI client.', 'wpbakery-uncode-mcp' ); ?></p>
-					<ul style="list-style:disc;padding-left:18px;">
-						<li>
-							<?php echo $has_adapter ? '[OK] ' : '[MISSING] '; ?>
-							<?php esc_html_e( 'WordPress MCP Adapter is active', 'wpbakery-uncode-mcp' ); ?>
-						</li>
-						<li>
-							<?php echo $has_abilities ? '[OK] ' : '[MISSING] '; ?>
-							<?php esc_html_e( 'WordPress Abilities API is available (WordPress 6.9+)', 'wpbakery-uncode-mcp' ); ?>
-						</li>
-						<li>
-							<?php echo $has_wpbakery ? '[OK] ' : '[MISSING] '; ?>
-							<?php esc_html_e( 'WPBakery Page Builder is active', 'wpbakery-uncode-mcp' ); ?>
-						</li>
-						<li>
-							<?php echo $is_https ? '[OK] ' : '[WARN] '; ?>
-							<?php esc_html_e( 'Site uses HTTPS (recommended for remote MCP clients)', 'wpbakery-uncode-mcp' ); ?>
-						</li>
-					</ul>
-					<p>
-						<strong><?php esc_html_e( 'Authentication model:', 'wpbakery-uncode-mcp' ); ?></strong>
-						<?php esc_html_e( 'AI clients call the MCP endpoint using Basic auth with a WordPress Application Password. Requests run as that WordPress user and respect user capabilities.', 'wpbakery-uncode-mcp' ); ?>
-					</p>
-				</div>
-
-				<?php $this->render_connect_panel( $endpoint, $has_server_basic_auth ); ?>
+				<?php if ( $this->render_checklist() ) : ?>
 				<?php $this->render_sign_in(); ?>
+				<?php $this->render_connect_panel( $endpoint, $has_server_basic_auth ); ?>
 				<?php $this->render_connections(); ?>
 				<?php $this->render_manual_setup( $endpoint ); ?>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<?php
@@ -217,6 +188,47 @@ class WPBakery_Uncode_MCP_Admin {
 			wp_send_json_error( array( 'message' => $done->get_error_message() ) );
 		}
 		wp_send_json_success();
+	}
+
+	/**
+	 * What this site needs before an AI app can connect, with a button for what can be fixed here.
+	 *
+	 * @return bool Whether the needed parts are there.
+	 */
+	private function render_checklist(): bool {
+		$adapter  = WPBakery_Uncode_MCP_Setup::has_adapter();
+		$builder  = defined( 'WPB_VC_VERSION' );
+		$problem  = WPBakery_Uncode_MCP_Setup::take_problem();
+		$line     = static function ( bool $ok, string $done, string $todo ): void {
+			echo '<li>' . ( $ok ? '&#10003; ' . esc_html( $done ) : '<strong>' . esc_html( $todo ) . '</strong>' );
+		};
+		?>
+		<div class="card">
+			<h2><?php esc_html_e( 'Setup', 'wpbakery-uncode-mcp' ); ?></h2>
+			<ul>
+				<?php $line( $builder, __( 'WPBakery is active.', 'wpbakery-uncode-mcp' ), __( 'WPBakery is missing. Install and activate the copy that came with your theme.', 'wpbakery-uncode-mcp' ) ); ?></li>
+				<?php $line( $adapter, __( 'MCP Adapter is active.', 'wpbakery-uncode-mcp' ), __( 'MCP Adapter is missing. It is a free WordPress plugin that lets AI apps talk to this site.', 'wpbakery-uncode-mcp' ) ); ?>
+				<?php if ( ! $adapter && WPBakery_Uncode_MCP_Setup::may_add_adapter() ) : ?>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:10px 0">
+						<input type="hidden" name="action" value="wumcp_adapter">
+						<?php wp_nonce_field( 'wumcp_adapter' ); ?>
+						<button class="button button-primary"><?php esc_html_e( 'Install MCP Adapter', 'wpbakery-uncode-mcp' ); ?></button>
+					</form>
+				<?php endif; ?>
+				</li>
+			</ul>
+			<?php if ( '' !== $problem ) : ?>
+				<div class="wpbakery-uncode-mcp-warning">
+					<?php echo esc_html( $problem ); ?>
+					<a href="<?php echo esc_url( admin_url( 'plugin-install.php?tab=search&type=term&s=mcp-adapter' ) ); ?>"><?php esc_html_e( 'Install it on the Plugins page instead', 'wpbakery-uncode-mcp' ); ?></a>
+				</div>
+			<?php endif; ?>
+			<?php if ( $adapter && $builder ) : ?>
+				<p><?php echo esc_html( WPBakery_Uncode_MCP_Sign_In::is_on() ? __( 'This site is ready. Browser sign-in is on.', 'wpbakery-uncode-mcp' ) : __( 'This site is ready. Next, turn on browser sign-in below. It is the easiest way to connect an AI app.', 'wpbakery-uncode-mcp' ) ); ?></p>
+			<?php endif; ?>
+		</div>
+		<?php
+		return $adapter && $builder;
 	}
 
 	/** Switch browser sign-in on or off. */

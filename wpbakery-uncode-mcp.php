@@ -2,10 +2,12 @@
 /**
  * Plugin Name:       MCP Tools for WPBakery + Uncode
  * Description:       Extends the WordPress MCP Adapter to expose WPBakery and Uncode editing actions as MCP tools for AI agents.
- * Version:           0.9.0
+ * Version:           0.10.0
  * Requires at least: 6.9
- * Tested up to:      6.9
+ * Tested up to:      7.1
  * Requires PHP:      8.0
+ * Plugin URI:        https://github.com/youngrichu/wpbakery-uncode-mcp
+ * Update URI:        https://github.com/youngrichu/wpbakery-uncode-mcp
  * Author:            Habtamu Endalamaw
  * Author URI:        https://github.com/youngrichu
  * License:           GPL-2.0-or-later
@@ -17,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.9.0' );
+define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.10.0' );
 define( 'WPBAKERY_UNCODE_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_BASENAME', plugin_basename( __FILE__ ) );
@@ -127,6 +129,10 @@ require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in-apps.php';
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in-web.php';
 WPBakery_Uncode_MCP_Sign_In::register_hooks();
 WPBakery_Uncode_MCP_Sign_In_Web::register_hooks();
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-setup.php';
+WPBakery_Uncode_MCP_Setup::register_hooks();
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-updates.php';
+WPBakery_Uncode_MCP_Updates::register_hooks();
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-change-log.php';
 WPBakery_Uncode_MCP_Change_Log::register_hooks();
 
@@ -164,15 +170,21 @@ function wpbakery_uncode_mcp_check_dependencies(): bool {
 		add_action(
 			'admin_notices',
 			static function () use ( $missing ) {
+				// The setup page says the same, with buttons.
+				if ( 'settings_page_wpbakery-uncode-mcp' === ( get_current_screen()->id ?? '' ) || ! current_user_can( 'manage_options' ) ) {
+					return;
+				}
 				printf(
-					'<div class="notice notice-error"><p>%s</p></div>',
+					'<div class="notice notice-error"><p>%s <a href="%s">%s</a></p></div>',
 					esc_html(
 						sprintf(
 							/* translators: %s: dependency list */
 							__( 'MCP Tools for WPBakery + Uncode requires: %s', 'wpbakery-uncode-mcp' ),
 							implode( ', ', $missing )
 						)
-					)
+					),
+					esc_url( WPBakery_Uncode_MCP_Setup::page_url() ),
+					esc_html__( 'Finish the setup', 'wpbakery-uncode-mcp' )
 				);
 			}
 		);
@@ -227,6 +239,11 @@ function wpbakery_uncode_mcp_is_uncode_active(): bool {
  */
 function wpbakery_uncode_mcp_init(): void {
 	if ( ! wpbakery_uncode_mcp_check_dependencies() ) {
+		// Only the setup page, which helps to get what is missing.
+		if ( is_admin() ) {
+			require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/admin/class-admin.php';
+			( new WPBakery_Uncode_MCP_Admin() )->init();
+		}
 		return;
 	}
 

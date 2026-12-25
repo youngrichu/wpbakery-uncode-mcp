@@ -24,9 +24,12 @@ A WordPress plugin that extends the WordPress MCP Adapter to expose WPBakery and
 
 ## Install
 
-1. Run `bin/build-zip.sh`. It makes `wpbakery-uncode-mcp-<version>.zip` from the last commit, without WP Hub and the tests.
-2. In WordPress, open `Plugins > Add Plugin > Upload Plugin` and choose the zip. To update, upload the new one and choose **Replace current with uploaded**. Connections are kept.
-3. Activate WPBakery Page Builder, WordPress MCP Adapter and **MCP Tools for WPBakery + Uncode**.
+1. Download the [latest zip](https://github.com/youngrichu/wpbakery-uncode-mcp/releases/latest/download/wpbakery-uncode-mcp.zip).
+2. In WordPress, open `Plugins > Add Plugin > Upload Plugin`, choose the zip and activate it. The setup page opens.
+3. If the MCP Adapter is missing, click **Install MCP Adapter**.
+4. Click **Turn on** under Browser sign-in, then run the lines it shows for Claude Code.
+
+New versions show up under `Dashboard > Updates`. Connections are kept. WordPress asks GitHub for them and does not send your site's address along. From a version before 0.10.0, upload the new zip once and choose **Replace current with uploaded**.
 
 On WordPress multisite, activate this plugin for the whole network. Logins are shared between the sites, and the plugin has to be active everywhere to limit them.
 
@@ -221,6 +224,7 @@ People can connect an AI app with only the address of the site: they log in to W
 
 ## Tests
 
+- To release: raise both version numbers in the main file, add a part to `CHANGELOG.md`, merge and push `main`. `node bin/release.mjs` checks and builds everything, and `node bin/release.mjs publish` puts it on GitHub, where sites find it.
 - `for t in tests/*-smoke.php; do php "$t"; done` needs no WordPress. Neither does `node tests/client-setup-test.cjs`.
 - `tests/run-site-tests.sh` runs inside a local Uncode site through WP-CLI. Set `MCP_TEST_WP` to your `wp` command. It refuses to run unless `WP_ENVIRONMENT_TYPE` is `local`.
 

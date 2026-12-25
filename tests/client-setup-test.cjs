@@ -33,8 +33,7 @@ for (const good of ['https://example.com/wp-json/x', 'https://172.217.1.1/', 'ht
 	assert.strictEqual(desktopProblem(good), '', good);
 }
 const plain = build('claude-code', { ...site, headers: {} });
-assert(plain.text.endsWith('rest_route=/mcp/wpbakery-uncode-mcp-server"') || !plain.text.includes('--header'), plain.text);
-assert(plain.intro.includes('/mcp'));
+assert.strictEqual(plain.text, `claude mcp add --transport http --scope user example-com "${site.endpoint}"\nclaude mcp login example-com`);
 const signIn = build('claude-desktop', { ...site, headers: {} }).text;
 assert(signIn.includes(site.endpoint) && signIn.includes('"Allow"') && !signIn.includes('API key'));
 console.log('client-setup-test: ok');
