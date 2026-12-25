@@ -43,7 +43,13 @@ class WPBakery_Uncode_MCP_Data {
 	 */
 	private $content_tree;
 
+	/**
+	 * @var WPBakery_Uncode_MCP_Page_Store
+	 */
+	private $pages;
+
 	public function __construct() {
+		$this->pages        = new WPBakery_Uncode_MCP_Page_Store();
 		$this->content_tree = new WPBakery_Uncode_MCP_Content_Tree();
 	}
 
@@ -143,13 +149,7 @@ class WPBakery_Uncode_MCP_Data {
 				$result['content'],
 				current_user_can( 'unfiltered_html' )
 			);
-			$saved  = wp_update_post(
-				array(
-					'ID'           => $post_id,
-					'post_content' => $stored,
-				),
-				true
-			);
+			$saved  = $this->pages->save_content( $post_id, $stored );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
@@ -205,16 +205,23 @@ class WPBakery_Uncode_MCP_Data {
 
 		$post_id = wp_insert_post(
 			array(
-				'post_title'   => $title,
-				'post_status'  => $status,
-				'post_type'    => $post_type,
-				'post_content' => wp_kses_post( $content ),
+				'post_title'  => wp_slash( $title ),
+				'post_status' => $status,
+				'post_type'   => $post_type,
 			),
 			true
 		);
 
 		if ( is_wp_error( $post_id ) ) {
 			return $post_id;
+		}
+
+		if ( '' !== $content ) {
+			$saved = $this->pages->save_content( $post_id, wpbakery_uncode_mcp_content_for_storage( $content, current_user_can( 'unfiltered_html' ) ) );
+			if ( is_wp_error( $saved ) ) {
+				wp_delete_post( $post_id, true );
+				return $saved;
+			}
 		}
 
 		if ( '' !== $template ) {
@@ -247,7 +254,7 @@ class WPBakery_Uncode_MCP_Data {
 			return $raw_check;
 		}
 
-		$incoming = wp_kses_post( $content );
+		$incoming = wpbakery_uncode_mcp_content_for_storage( $content, current_user_can( 'unfiltered_html' ) );
 		$current  = (string) $post->post_content;
 
 		if ( 'append' === $mode ) {
@@ -258,13 +265,7 @@ class WPBakery_Uncode_MCP_Data {
 			$next = $incoming;
 		}
 
-		$result = wp_update_post(
-			array(
-				'ID'           => $post_id,
-				'post_content' => $next,
-			),
-			true
-		);
+		$result = $this->pages->save_content( $post_id, $next );
 
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -342,7 +343,7 @@ class WPBakery_Uncode_MCP_Data {
 			}
 
 			$value = $this->sanitize_meta_value( $raw_value );
-			update_post_meta( $post_id, $key, $value );
+			update_post_meta( $post_id, $key, wp_slash( $value ) );
 			$updated[] = $key;
 		}
 

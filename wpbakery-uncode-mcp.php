@@ -197,6 +197,7 @@ function wpbakery_uncode_mcp_init(): void {
 	}
 
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-content-tree.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-page-store.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-data.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-shortcode-service.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-page-abilities.php';
