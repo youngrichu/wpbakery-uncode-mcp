@@ -11,7 +11,7 @@ People can connect an AI app with only the address of the site: they log in to W
 - A sign-in ends when it is disconnected, unused for 90 days, or when the person's password changes. Turning browser sign-in off, or deactivating the plugin, ends all of them.
 - Sign-ins are listed under Connections, and on each person's own profile page.
 - It follows the MCP authorization rules of 2026-07-28 (OAuth 2.1 with PKCE, client ID metadata documents, and dynamic registration for older apps). Only hashes of tokens are stored.
-- Tested with Claude Code. Claude Desktop, web and phone have not been tested yet, and neither have other apps.
+- Tested with claude.ai in a browser and with Claude Code. Claude Desktop and the phone apps use the same connectors as claude.ai. Other apps have not been tested.
 - It does not work on a site behind a staging password. Use the Connect button there.
 
 ## The Connect button

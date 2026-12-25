@@ -13,7 +13,7 @@ How to connect Claude to a WordPress site and edit it by asking. You need no tec
 
 ## Connect with Claude Desktop
 
-You do this once for each site. The steps are the same on Windows, on a Mac and on claude.ai.
+You do this once for each site. No Claude Desktop? Use [claude.ai](https://claude.ai) in your browser. The steps are the same, and a site you add in one is there in the other.
 
 You need:
 
@@ -24,7 +24,7 @@ You need:
 
 Then:
 
-1. In Claude, open **Customize** in the sidebar, then **Connectors**.
+1. In Claude, open **Plugins** in the sidebar. In some versions it is **Customize**, then **Connectors**.
 2. Click **+ Add**, then **Add custom connector**.
 3. Paste the address and click **Continue**.
 4. Give it the name of your site. For **Sign-in method**, choose **OAuth**. Click **Add**.
@@ -41,7 +41,7 @@ The picture shows Claude Code. With Claude Desktop, the page says you will retur
 ## Edit your site
 
 1. Start a new chat.
-2. Click **+** in the message box, open **Connectors** and check that your site is switched on.
+2. Click **+** in the message box, open **Connectors** or **Plugins**, and check that your site is switched on.
 3. Say what you want, and on which page.
 
 Some examples:
@@ -51,7 +51,7 @@ Some examples:
 - "Replace the photo at the top of the Team page with this one: https://..."
 - "Add the Services page to the main menu, after About."
 
-Claude asks before it uses a tool. Read what it wants to do before you allow it.
+Claude may ask before it uses a tool. Read what it wants to do before you allow it.
 
 To use a photo from your computer, add it to the WordPress media library first, then tell Claude its name.
 

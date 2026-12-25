@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1
+
+- Tried with claude.ai on a live site. The steps on the setup page now match what Claude shows.
+
 ## 0.10.0
 
 - New versions now show up under Dashboard > Updates. This is the last one you have to upload by hand.

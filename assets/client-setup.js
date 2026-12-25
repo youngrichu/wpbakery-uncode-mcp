@@ -20,7 +20,7 @@
 			const [ first, ...extra ] = pairs( headers );
 			if ( ! first ) {
 				return {
-					intro: 'In Claude, open Customize > Connectors, click "+ Add", then "Add custom connector". Paste this address and click "Continue". For "Sign-in method", choose "OAuth", then click "Add" and "Connect". Log in to WordPress in the browser and click "Allow".',
+					intro: 'In Claude, open Plugins in the sidebar (in some versions it is Customize > Connectors), click "+ Add", then "Add custom connector". Paste this address and click "Continue". For "Sign-in method", choose "OAuth", then click "Add" and "Connect". Log in to WordPress in the browser and click "Allow".',
 					text: endpoint,
 				};
 			}

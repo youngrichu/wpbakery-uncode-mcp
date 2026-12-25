@@ -42,7 +42,8 @@ The page then shows the address to give to Claude. The [user guide](docs/user-gu
 
 ## What has been tested
 
-Claude Code on a Mac, on WordPress 6.9 and 7.1. Browser sign-in is built to the published rules that Claude Desktop, web and phone follow, but has not been tried with them yet.
+- claude.ai in a browser, on a live site. Claude Desktop and the phone apps use the same connectors, but have not been tried themselves.
+- Claude Code on a Mac, on WordPress 6.9 and 7.1.
 
 ## License
 
