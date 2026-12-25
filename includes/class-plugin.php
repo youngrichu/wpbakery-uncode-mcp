@@ -90,7 +90,7 @@ class WPBakery_Uncode_MCP_Plugin {
 			'mcp',
 			'wpbakery-uncode-mcp-server',
 			__( 'MCP Tools for WPBakery + Uncode Server', 'wpbakery-uncode-mcp' ),
-			__( 'Exposes WPBakery and Uncode actions as MCP tools for AI agents.', 'wpbakery-uncode-mcp' ),
+			self::instructions(),
 			'v' . WPBAKERY_UNCODE_MCP_VERSION,
 			array( \WP\MCP\Transport\HttpTransport::class ),
 			null,
@@ -100,5 +100,12 @@ class WPBakery_Uncode_MCP_Plugin {
 			array(),
 			null
 		);
+	}
+
+	/**
+	 * Sent to every AI app when it connects.
+	 */
+	private static function instructions(): string {
+		return __( 'Edits pages and theme settings on a live WordPress site built with WPBakery and Uncode. Before changing theme settings, theme CSS or theme JS, warn the user that the change shows on the whole live site at once, say what will change, and get a yes. Before publishing, share the preview link and get a yes. Afterwards, say how to reverse it: undo-last-publish for a page, restore-last-snapshot for theme settings. Page edits need no warning: they stay in a draft or a waiting copy until published.', 'wpbakery-uncode-mcp' );
 	}
 }

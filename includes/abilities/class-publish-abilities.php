@@ -42,7 +42,7 @@ class WPBakery_Uncode_MCP_Publish_Abilities {
 		$this->register_one(
 			'publish-page',
 			__( 'Publish Page', 'wpbakery-uncode-mcp' ),
-			__( 'Makes a draft, or the waiting changes to a live page, visible to visitors. Call only when the user has explicitly asked to publish this page.', 'wpbakery-uncode-mcp' ),
+			__( 'Makes a draft, or the waiting changes to a live page, visible to visitors. First share the preview link and get a yes from the user.', 'wpbakery-uncode-mcp' ),
 			'publish_page'
 		);
 		$this->register_one(

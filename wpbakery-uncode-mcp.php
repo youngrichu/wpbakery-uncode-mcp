@@ -73,6 +73,20 @@ function wpbakery_uncode_mcp_sanitize_schema( array $schema ): array {
 }
 
 /**
+ * Whether a tool changes the whole live site: it writes, and needs site-wide
+ * rather than per-page permission.
+ *
+ * @param string $name Ability name.
+ * @param array  $args Ability args.
+ * @return bool
+ */
+function wpbakery_uncode_mcp_changes_whole_site( string $name, array $args ): bool {
+	return 'wpbakery-uncode-mcp/create-theme-options-snapshot' !== $name
+		&& false === ( $args['meta']['annotations']['readonly'] ?? null )
+		&& 'check_manage_options_permission' === ( $args['permission_callback'][1] ?? '' );
+}
+
+/**
  * Wrapper around wp_register_ability that sanitizes schemas first.
  *
  * @param string $name Ability name.
@@ -89,6 +103,10 @@ function wpbakery_uncode_mcp_register_ability( string $name, array $args ) {
 	}
 	if ( isset( $args['output_schema'] ) && is_array( $args['output_schema'] ) ) {
 		$args['output_schema'] = wpbakery_uncode_mcp_sanitize_schema( $args['output_schema'] );
+	}
+
+	if ( wpbakery_uncode_mcp_changes_whole_site( $name, $args ) ) {
+		$args['description'] .= ' ' . __( 'Affects the whole live site at once: warn the user, say what will change, and get a yes first.', 'wpbakery-uncode-mcp' );
 	}
 
 	return wp_register_ability( $name, $args );

@@ -29,7 +29,7 @@ class WPBakery_Uncode_MCP_Theme_Settings_Abilities {
 		);
 	}
 
-	public function check_permission(): bool {
+	public function check_manage_options_permission(): bool {
 		return current_user_can( 'manage_options' );
 	}
 
@@ -41,7 +41,7 @@ class WPBakery_Uncode_MCP_Theme_Settings_Abilities {
 				'description'         => __( 'Use to find Uncode Theme Options by section or search text, with current values and allowed choices. Call with no input to see the sections.', 'wpbakery-uncode-mcp' ),
 				'category'            => 'wpbakery-uncode-mcp',
 				'execute_callback'    => array( $this, 'execute_list' ),
-				'permission_callback' => array( $this, 'check_permission' ),
+				'permission_callback' => array( $this, 'check_manage_options_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'default'    => array(),
@@ -66,7 +66,7 @@ class WPBakery_Uncode_MCP_Theme_Settings_Abilities {
 				'description'         => __( 'Changes Uncode Theme Options across the whole live site at once. Use ids and choices from list-theme-settings. A snapshot is saved first; restore-last-snapshot reverses the change.', 'wpbakery-uncode-mcp' ),
 				'category'            => 'wpbakery-uncode-mcp',
 				'execute_callback'    => array( $this, 'execute_update' ),
-				'permission_callback' => array( $this, 'check_permission' ),
+				'permission_callback' => array( $this, 'check_manage_options_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
 					'properties' => array(
