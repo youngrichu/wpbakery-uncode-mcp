@@ -184,7 +184,18 @@ class WPBakery_Uncode_MCP_Data {
 		);
 
 		if ( $include_rendered ) {
-			$payload['content_rendered'] = apply_filters( 'the_content', $content );
+			// WPBakery registers its elements only when a theme page loads, not for API requests.
+			if ( class_exists( 'WPBMap' ) ) {
+				WPBMap::addAllMappedShortcodes();
+			}
+			// Some Uncode elements read the current post.
+			$previous        = $GLOBALS['post'] ?? null;
+			$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Put back below.
+			try {
+				$payload['content_rendered'] = apply_filters( 'the_content', $content );
+			} finally {
+				$GLOBALS['post'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			}
 		}
 
 		return array_merge( $payload, $this->pages->describe( $post_id ) );
