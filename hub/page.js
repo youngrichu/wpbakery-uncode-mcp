@@ -39,6 +39,8 @@
 	function showSites() {
 		$( 'sites' ).hidden = ! sites.length;
 		$( 'no-sites' ).hidden = !! sites.length;
+		// With no sites there is nothing to check or list.
+		$( 'refresh' ).hidden = $( 'checked' ).hidden = $( 'changes-section' ).hidden = ! sites.length;
 		$( 'sites' ).tBodies[ 0 ].replaceChildren( ...sites.map( ( site ) => {
 			const check = checks.get( site.id );
 			const last = check?.changes[ 0 ];
@@ -104,7 +106,7 @@
 		}
 		if ( mine === round ) {
 			$( 'refresh' ).disabled = false;
-			$( 'checked' ).textContent = `Last checked ${ new Date().toLocaleTimeString( undefined, { timeStyle: 'short' } ) }`;
+			$( 'checked' ).textContent = `Last checked ${ new Date().toLocaleTimeString( undefined, { timeStyle: 'medium' } ) }`;
 		}
 	}
 

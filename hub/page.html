@@ -30,7 +30,7 @@ tbody th { font-weight: 600; } tbody th .quiet { font-weight: normal; }
 thead th:last-child:nth-child(4) { text-align: end; }
 .ok { color: var(--good); } .bad { color: var(--bad); }
 .actions { white-space: nowrap; text-align: end; }
-.empty { padding: 1rem; margin: 0; }
+.empty { padding: 1rem; margin: 0; } .empty ol { margin: .5rem 0 0; padding-inline-start: 1.5rem; }
 pre { background: var(--soft); border: 1px solid var(--line); border-radius: .4rem; padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
 details { border-top: 1px solid var(--line); padding: .6rem 0; }
 summary { cursor: pointer; }
@@ -56,7 +56,7 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-t
 	<header>
 		<h1>WP Hub</h1>
 		<span id="checked" class="quiet" role="status"></span>
-		<button type="button" id="refresh">Refresh</button>
+		<button type="button" id="refresh" hidden>Refresh</button>
 		<button type="button" id="add" class="main">Add a site</button>
 	</header>
 	<p id="problem" class="bad" role="alert" hidden></p>
@@ -64,7 +64,14 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-t
 	<section aria-labelledby="sites-title">
 		<h2 id="sites-title">Sites</h2>
 		<div class="table" role="region" aria-labelledby="sites-title" tabindex="0">
-			<p id="no-sites" class="empty" hidden>No sites yet. On a site, open Settings &gt; WPBakery MCP, choose WP Hub and click Connect. Then click "Add a site" here and paste the code.</p>
+			<div id="no-sites" class="empty" hidden>
+				<strong>No sites yet. To add your first one:</strong>
+				<ol>
+					<li>In that site's WordPress admin, open Settings &gt; WPBakery MCP.</li>
+					<li>Choose WP Hub, click Connect and copy the code.</li>
+					<li>Come back here, click "Add a site" and paste it.</li>
+				</ol>
+			</div>
 			<table id="sites" hidden>
 				<thead><tr><th scope="col">Site</th><th scope="col">Status</th><th scope="col">Last AI change</th><th scope="col">Manage</th></tr></thead>
 				<tbody></tbody>
@@ -72,7 +79,7 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-t
 		</div>
 	</section>
 
-	<section aria-labelledby="changes-title">
+	<section id="changes-section" aria-labelledby="changes-title" hidden>
 		<div class="bar">
 			<h2 id="changes-title">Changes</h2>
 			<label>Show <select id="filter"><option value="">All sites</option></select></label>
@@ -90,7 +97,7 @@ dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-t
 	<section aria-labelledby="setup-title">
 		<h2 id="setup-title">Connect your AI apps</h2>
 		<p id="not-installed" class="bad" hidden>WP Hub is not installed yet, so this will not work. Run "node hub/hub.mjs install" first.</p>
-		<p>Do this once for each app. Sites you add later work without doing it again.</p>
+		<p>Do this once for each app. Sites you add later work without doing it again. This page does not show which apps are connected; in Claude Code, type /mcp to check.</p>
 		<div id="setup"></div>
 	</section>
 </main>
