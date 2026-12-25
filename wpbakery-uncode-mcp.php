@@ -6,7 +6,8 @@
  * Requires at least: 6.9
  * Tested up to:      6.9
  * Requires PHP:      8.0
- * Author:            Local
+ * Author:            Habtamu Endalamaw
+ * Author URI:        https://github.com/youngrichu
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       wpbakery-uncode-mcp

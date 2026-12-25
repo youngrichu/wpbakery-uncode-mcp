@@ -1,7 +1,8 @@
 {
-  "name": "local/wpbakery-uncode-mcp",
+  "name": "youngrichu/wpbakery-uncode-mcp",
   "description": "MCP tools for WPBakery + Uncode",
   "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
   "require": {
     "php": ">=8.0"
   },

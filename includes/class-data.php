@@ -364,6 +364,7 @@ class WPBakery_Uncode_MCP_Data {
 			return $raw_check;
 		}
 
+		// WordPress unslashes post and meta input on save, so slash it first to keep backslashes.
 		$post_id = wp_insert_post(
 			array(
 				'post_title'  => wp_slash( $title ),
@@ -1731,7 +1732,7 @@ class WPBakery_Uncode_MCP_Data {
 			$block    = $start . "\n" . trim( (string) $settings['custom_css'] ) . "\n" . $end;
 			$pattern  = '/' . preg_quote( $start, '/' ) . '.*?' . preg_quote( $end, '/' ) . '/s';
 			if ( preg_match( $pattern, $existing ) ) {
-				$next['_uncode_custom_css'] = (string) preg_replace( $pattern, $block, $existing, 1 );
+				$next['_uncode_custom_css'] = (string) preg_replace_callback( $pattern, static fn() => $block, $existing, 1 );
 			} else {
 				$next['_uncode_custom_css'] = trim( $existing . "\n\n" . $block );
 			}
