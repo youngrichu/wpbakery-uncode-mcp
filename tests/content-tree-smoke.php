@@ -71,8 +71,10 @@ assert( str_contains( $inner_text, '[/div]' ) );
 $void_raw = $tree->parse( '[vc_row][vc_column][vc_empty_space height="32"][/vc_column][/vc_row]' );
 assert( 'vc_row' === $void_raw['nodes'][0]['tag'] );
 assert( 'vc_column' === $void_raw['nodes'][0]['children'][0]['tag'] );
-assert( '#text' === $void_raw['nodes'][0]['children'][0]['children'][0]['tag'] );
-assert( str_contains( $void_raw['nodes'][0]['children'][0]['children'][0]['text'], '[vc_empty_space' ) );
+assert( 'vc_empty_space' === $void_raw['nodes'][0]['children'][0]['children'][0]['tag'] );
+assert( '32' === $void_raw['nodes'][0]['children'][0]['children'][0]['attrs']['height'] );
+$odd_space = $tree->parse( "[vc_gallery a=\"1\"\u{00A0} b=\"2\"]" );
+assert( array( 'a' => '1', 'b' => '2' ) === $odd_space['nodes'][0]['attrs'] );
 
 $utf8_long = str_repeat( 'あ', 80 );
 $utf8_summary = $tree->summarize(
@@ -375,5 +377,23 @@ $bad_key = $tree->apply(
 assert( false === $bad_key['ok'] );
 assert( 'invalid_op' === $bad_key['code'] );
 assert( false === array_key_exists( 'content', $bad_key ) );
+
+// Elements WPBakery writes without an ending.
+$page   = '[vc_row][vc_column][vc_single_image media="5"][vc_column_text]Hi [sic][/vc_column_text][vc_separator][/vc_column][vc_column][vc_single_image media="6"][/vc_single_image][contact-form-7 id="7"][/vc_column][/vc_row]';
+$single = $tree->parse( $page );
+$paths  = $tree->assign_paths( $single['nodes'] );
+assert( $page === $tree->serialize( $single['nodes'] ) );
+assert( 'vc_single_image' === $tree->node_at( $paths, '0/0/0' )['tag'] );
+assert( 'vc_column_text' === $tree->node_at( $paths, '0/0/1' )['tag'] );
+assert( 'vc_separator' === $tree->node_at( $paths, '0/0/2' )['tag'] );
+assert( 'contact-form-7' === $tree->node_at( $paths, '0/1/1' )['tag'] );
+$edited = $tree->apply( $page, array( array( 'op' => 'set_attrs', 'path' => '0/0/0', 'attrs' => array( 'media' => '9' ) ) ) );
+assert( $edited['ok'] && str_replace( 'media="5"', 'media="9"', $page ) === $edited['content'] );
+$filled = $tree->apply( '[vc_button link="x"]', array( array( 'op' => 'set_content', 'path' => '0', 'content' => 'Go' ) ) );
+assert( $filled['ok'] && '[vc_button link="x"]Go[/vc_button]' === $filled['content'] );
+$many  = '[vc_row][vc_column]' . str_repeat( '[vc_icon a="1"]', 3000 ) . '[vc_icon][/vc_icon][/vc_column][/vc_row]';
+$start = microtime( true );
+assert( $many === $tree->serialize( $tree->parse( $many )['nodes'] ) );
+assert( microtime( true ) - $start < 2 );
 
 echo "content-tree-smoke: ok\n";

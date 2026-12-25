@@ -99,12 +99,20 @@ class WPBakery_Uncode_MCP_Change_Log {
 	/**
 	 * @param int    $post_id The live page or draft, not its waiting copy.
 	 * @param string $result  draft, waiting, published, discarded or undone.
+	 * @param string $about   What was done, in place of a number of edits.
 	 */
-	public static function note_page( int $post_id, string $result, int $edits = 0, bool $created = false ): void {
+	public static function note_page( int $post_id, string $result, int $edits = 0, bool $created = false, string $about = '' ): void {
 		$note            = &self::note( 'page', $post_id );
 		$note['edits']  += $edits;
 		$note['created'] = $note['created'] || $created;
+		$note['about']   = '' === $about ? $note['about'] : $about;
 		$note['result']  = $result;
+	}
+
+	/** An image added to the media library. */
+	public static function note_image( int $id ): void {
+		$note           = &self::note( 'image', $id );
+		$note['result'] = 'added';
 	}
 
 	private static function &note( string $target, int $post_id ): array {
@@ -116,6 +124,7 @@ class WPBakery_Uncode_MCP_Change_Log {
 				'result'  => '',
 				'edits'   => 0,
 				'created' => false,
+				'about'   => '',
 				'changes' => array(),
 			);
 		}
@@ -171,12 +180,15 @@ class WPBakery_Uncode_MCP_Change_Log {
 				'tool'       => mb_substr( $tool, 0, 100 ),
 				'target'     => $note['target'],
 				'post_id'    => $note['post_id'],
-				'title'      => $note['post_id'] ? (string) get_post_field( 'post_title', $note['post_id'], 'raw' ) : '',
+				'title'      => 'image' === $note['target']
+					? wp_basename( (string) get_attached_file( $note['post_id'] ) )
+					: ( $note['post_id'] ? (string) get_post_field( 'post_title', $note['post_id'], 'raw' ) : '' ),
 				'result'     => $note['result'],
 				'details'    => (string) wp_json_encode(
 					array(
 						'created' => $note['created'],
 						'edits'   => $note['edits'],
+						'about'   => $note['about'],
 						'changes' => $changes,
 						'total'   => count( $note['changes'] ),
 					),
@@ -247,11 +259,15 @@ class WPBakery_Uncode_MCP_Change_Log {
 			'details'    => $details + array(
 				'created' => false,
 				'edits'   => 0,
+				'about'   => '',
 				'changes' => array(),
 				'total'   => 0,
 			),
 		);
 
+		if ( 'image' === $row['target'] ) {
+			$entry['url'] = $status ? (string) wp_get_attachment_url( $post_id ) : '';
+		}
 		$entry['summary'] = self::summary( $entry );
 		return $entry;
 	}
@@ -262,7 +278,9 @@ class WPBakery_Uncode_MCP_Change_Log {
 	private static function summary( array $entry ): string {
 		$details = $entry['details'];
 		$parts   = array();
-		if ( $details['created'] ) {
+		if ( $details['about'] ) {
+			$parts[] = $details['about'];
+		} elseif ( $details['created'] ) {
 			$parts[] = __( 'created', 'wpbakery-uncode-mcp' );
 		} elseif ( $details['edits'] ) {
 			/* translators: %d: number of edits */
@@ -281,6 +299,9 @@ class WPBakery_Uncode_MCP_Change_Log {
 		if ( 'page' === $entry['target'] ) {
 			/* translators: %s: page title */
 			$name = sprintf( __( 'Page "%s"', 'wpbakery-uncode-mcp' ), $entry['title'] );
+		} elseif ( 'image' === $entry['target'] ) {
+			/* translators: %s: file name */
+			return sprintf( __( 'Image "%s"', 'wpbakery-uncode-mcp' ), $entry['title'] );
 		} elseif ( 'builder' === $entry['target'] ) {
 			$name = __( 'Page builder', 'wpbakery-uncode-mcp' );
 		} else {

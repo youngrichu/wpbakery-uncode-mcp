@@ -261,9 +261,10 @@ class WPBakery_Uncode_MCP_Data {
 	 * @param int   $post_id Post ID.
 	 * @param array $ops Operations.
 	 * @param bool  $dry_run When true, skip saving.
+	 * @param string $about For the change log, in place of a number of edits.
 	 * @return array|WP_Error
 	 */
-	public function apply_content_ops( int $post_id, array $ops, bool $dry_run = false ) {
+	public function apply_content_ops( int $post_id, array $ops, bool $dry_run = false, string $about = '' ) {
 		$post = get_post( $post_id );
 		if ( ! $post || 'revision' === $post->post_type ) {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
@@ -289,7 +290,7 @@ class WPBakery_Uncode_MCP_Data {
 				$result['content'],
 				current_user_can( 'unfiltered_html' )
 			);
-			$saved  = $this->pages->save_edit( $post_id, $stored, count( $ops ) );
+			$saved  = $this->pages->save_edit( $post_id, $stored, count( $ops ), $about );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
@@ -305,6 +306,97 @@ class WPBakery_Uncode_MCP_Data {
 	}
 
 	/**
+	 * Put a ready-made section into a page.
+	 *
+	 * @param array $args post_id and section_id. Optional parent_path or parent_el_id, and index.
+	 * @return array|WP_Error
+	 */
+	public function insert_section( array $args ) {
+		$post_id = absint( $args['post_id'] ?? 0 );
+		$post    = get_post( $post_id );
+		if ( ! $post || 'revision' === $post->post_type ) {
+			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
+		}
+		$content = (string) get_post( $this->pages->read_target( $post_id ) )->post_content;
+		$section = ( new WPBakery_Uncode_MCP_Sections( $this->content_tree ) )->get( (string) ( $args['section_id'] ?? '' ), $content );
+		if ( is_wp_error( $section ) ) {
+			return $section;
+		}
+
+		$op = array( 'op' => 'insert', 'shortcode' => $section['content'] ) + array_intersect_key( $args, array( 'parent_path' => 1, 'parent_el_id' => 1, 'index' => 1 ) );
+		if ( ! isset( $op['index'] ) ) {
+			if ( isset( $op['parent_path'] ) || isset( $op['parent_el_id'] ) ) {
+				return new WP_Error( 'missing_index', __( 'Give an index when the section goes inside another element.', 'wpbakery-uncode-mcp' ) );
+			}
+			$op['index'] = count( array_filter( $this->content_tree->parse( $content )['nodes'], static fn( $node ) => WPBakery_Uncode_MCP_Content_Tree::TEXT_TAG !== $node['tag'] ) );
+		}
+		/* translators: %s: section name */
+		$result = $this->apply_content_ops( $post_id, array( $op ), false, sprintf( __( 'section "%s" added', 'wpbakery-uncode-mcp' ), $section['name'] ) );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		// The whole page would be long, and the parts to work on are the new ones.
+		unset( $result['content'], $result['dry_run'] );
+		if ( ! isset( $op['parent_path'] ) && ! isset( $op['parent_el_id'] ) ) {
+			$added          = count( array_filter( $this->content_tree->parse( $section['content'] )['nodes'], static fn( $node ) => WPBakery_Uncode_MCP_Content_Tree::TEXT_TAG !== $node['tag'] ) );
+			$result['tree'] = array_values( array_filter( $result['tree'], static fn( $node ) => isset( $node['path'] ) && (int) $node['path'] >= $op['index'] && (int) $node['path'] < $op['index'] + $added ) );
+			foreach ( $section['missing'] as $i => $one ) {
+				$path                              = explode( '/', $one['path'] );
+				$path[0]                           = (string) ( (int) $path[0] + $op['index'] );
+				$section['missing'][ $i ]['path'] = implode( '/', $path );
+			}
+		} else {
+			$section['missing'] = array_map( static fn( $one ) => array_diff_key( $one, array( 'path' => 1 ) ), $section['missing'] );
+		}
+		return $result + array(
+			'section' => $section['name'],
+			'missing' => $section['missing'],
+			'next'    => __( 'Replace all sample text and images. Set each item under missing to something from this site.', 'wpbakery-uncode-mcp' ),
+		);
+	}
+
+	/**
+	 * @param array $args post_id, and optionally title.
+	 * @return array|WP_Error
+	 */
+	public function copy_page( array $args ) {
+		$post_id = absint( $args['post_id'] ?? 0 );
+		$id      = $this->pages->copy( $post_id, sanitize_text_field( (string) ( $args['title'] ?? '' ) ) );
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		return $this->pages->describe( $id ) + array(
+			'success'          => true,
+			'post_id'          => $id,
+			'title'            => get_post( $id )->post_title,
+			'left_out_waiting' => (bool) $this->pages->waiting_copy( $this->pages->live_id( $post_id ) ),
+		);
+	}
+
+	/**
+	 * @return array|WP_Error
+	 */
+	public function set_featured_image( int $post_id, int $media_id ) {
+		if ( ! get_post( $post_id ) ) {
+			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
+		}
+		$set = $this->pages->set_featured_image( $post_id, $media_id );
+		return is_wp_error( $set ) ? $set : $this->pages->describe( $post_id ) + array(
+			'success'  => true,
+			'post_id'  => $post_id,
+			'media_id' => $media_id,
+		);
+	}
+
+	public function find_pages( array $args ): array {
+		return ( new WPBakery_Uncode_MCP_Finder( $this->pages ) )->pages( $args );
+	}
+
+	public function find_sections( array $args ): array {
+		return ( new WPBakery_Uncode_MCP_Sections( $this->content_tree ) )->find( $args );
+	}
+
+	/**
 	 * Whether a page has changes waiting, and where to look at it.
 	 */
 	public function describe_page( int $post_id ): array {
@@ -314,8 +406,8 @@ class WPBakery_Uncode_MCP_Data {
 	/**
 	 * @return array|WP_Error
 	 */
-	public function publish_page( int $post_id ) {
-		return $this->pages->publish( $post_id );
+	public function publish_page( int $post_id, bool $anyway = false ) {
+		return $this->pages->publish( $post_id, $anyway );
 	}
 
 	/**
@@ -355,8 +447,11 @@ class WPBakery_Uncode_MCP_Data {
 			$status = 'draft';
 		}
 
-		if ( ! in_array( $post_type, array( 'page', 'post' ), true ) ) {
-			$post_type = 'page';
+		if ( ! in_array( $post_type, WPBakery_Uncode_MCP_Finder::TYPES, true ) || ! post_type_exists( $post_type ) ) {
+			return new WP_Error( 'unknown_type', __( 'This site has no such content type.', 'wpbakery-uncode-mcp' ) );
+		}
+		if ( ! current_user_can( get_post_type_object( $post_type )->cap->create_posts ) ) {
+			return new WP_Error( 'cannot_create', __( 'Your WordPress user is not allowed to create this.', 'wpbakery-uncode-mcp' ) );
 		}
 
 		$raw_check = self::check_raw_elements( $content );

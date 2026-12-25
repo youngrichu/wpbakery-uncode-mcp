@@ -42,8 +42,9 @@ class WPBakery_Uncode_MCP_Publish_Abilities {
 		$this->register_one(
 			'publish-page',
 			__( 'Publish Page', 'wpbakery-uncode-mcp' ),
-			__( 'Makes a draft, or the waiting changes to a live page, visible to visitors. First share the preview link and get a yes from the user.', 'wpbakery-uncode-mcp' ),
-			'publish_page'
+			__( 'Makes a draft, or the waiting changes to a live page, visible to visitors. First share the preview link and get a yes from the user. If sample text, sample images or dead links are left, it lists them and publishes nothing.', 'wpbakery-uncode-mcp' ),
+			'publish_page',
+			array( 'publish_anyway' => array( 'type' => 'boolean', 'description' => __( 'Only after the user saw the listed leftovers and said to publish as it is.', 'wpbakery-uncode-mcp' ) ) )
 		);
 		$this->register_one(
 			'discard-page-changes',
@@ -59,7 +60,7 @@ class WPBakery_Uncode_MCP_Publish_Abilities {
 		);
 	}
 
-	private function register_one( string $slug, string $label, string $description, string $method ): void {
+	private function register_one( string $slug, string $label, string $description, string $method, array $more = array() ): void {
 		wpbakery_uncode_mcp_register_ability(
 			'wpbakery-uncode-mcp/' . $slug,
 			array(
@@ -71,12 +72,12 @@ class WPBakery_Uncode_MCP_Publish_Abilities {
 					if ( $post_id <= 0 ) {
 						return new WP_Error( 'missing_post_id', __( 'post_id is required.', 'wpbakery-uncode-mcp' ) );
 					}
-					return $this->data->$method( $post_id );
+					return 'publish_page' === $method ? $this->data->publish_page( $post_id, true === ( $input['publish_anyway'] ?? false ) ) : $this->data->$method( $post_id );
 				},
 				'permission_callback' => array( $this, 'check_permission' ),
 				'input_schema'        => array(
 					'type'       => 'object',
-					'properties' => array( 'post_id' => array( 'type' => 'integer' ) ),
+					'properties' => array( 'post_id' => array( 'type' => 'integer' ) ) + $more,
 					'required'   => array( 'post_id' ),
 				),
 				'output_schema'       => array( 'type' => 'object' ),

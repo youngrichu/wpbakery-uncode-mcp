@@ -271,6 +271,7 @@ class WPBakery_Uncode_MCP_Admin {
 			'undone'    => __( 'Undone', 'wpbakery-uncode-mcp' ),
 			'live'      => __( 'Live', 'wpbakery-uncode-mcp' ),
 			'restored'  => __( 'Restored', 'wpbakery-uncode-mcp' ),
+			'added'     => __( 'Added', 'wpbakery-uncode-mcp' ),
 		);
 		?>
 		<div class="card">

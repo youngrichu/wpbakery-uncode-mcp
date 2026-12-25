@@ -40,7 +40,7 @@ class WPBakery_Uncode_MCP_Page_Abilities {
 	}
 
 	public function check_create_permission(): bool {
-		return current_user_can( 'publish_pages' ) || current_user_can( 'edit_pages' );
+		return current_user_can( 'edit_posts' ) || current_user_can( 'edit_pages' );
 	}
 
 	/**
@@ -65,7 +65,7 @@ class WPBakery_Uncode_MCP_Page_Abilities {
 			'wpbakery-uncode-mcp/create-page',
 			array(
 				'label'               => __( 'Create WPBakery Page', 'wpbakery-uncode-mcp' ),
-				'description'         => __( 'Use when creating a page or post before adding WPBakery content.', 'wpbakery-uncode-mcp' ),
+				'description'         => __( 'Use when creating a page, post, portfolio item or Content Block from nothing. To base it on an existing one, use copy-page.', 'wpbakery-uncode-mcp' ),
 				'category'            => 'wpbakery-uncode-mcp',
 				'execute_callback'    => array( $this, 'execute_create_page' ),
 				'permission_callback' => array( $this, 'check_create_permission' ),
@@ -74,7 +74,7 @@ class WPBakery_Uncode_MCP_Page_Abilities {
 					'properties' => array(
 						'title'       => array( 'type' => 'string' ),
 						'status'      => array( 'type' => 'string', 'enum' => array( 'draft', 'pending' ) ),
-						'post_type'   => array( 'type' => 'string', 'enum' => array( 'page', 'post' ) ),
+						'post_type'   => array( 'type' => 'string', 'enum' => WPBakery_Uncode_MCP_Finder::TYPES, 'description' => __( 'uncodeblock is an Uncode Content Block, used for headers, footers and repeated parts.', 'wpbakery-uncode-mcp' ) ),
 						'template'    => array( 'type' => 'string' ),
 						'content'     => array( 'type' => 'string' ),
 						'uncode_meta' => array( 'type' => 'object' ),

@@ -18,6 +18,8 @@ class WPBakery_Uncode_MCP_Page_Store {
 	/** On the live page: earlier versions, oldest first. */
 	const VERSIONS     = '_wumcp_versions';
 	const MAX_VERSIONS = 10;
+	/** On the live page: the exact version whose leftovers the user was last asked about. */
+	const HELD = '_wumcp_leftovers_seen';
 
 	/** Visitors see these now, or will without anyone pressing publish again. */
 	const LIVE_STATUSES = array( 'publish', 'private', 'future' );
@@ -109,7 +111,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 	 * @param int $edits How many edits this save holds, for the change log.
 	 * @return true|WP_Error
 	 */
-	public function save_edit( int $post_id, string $content, int $edits = 1 ) {
+	public function save_edit( int $post_id, string $content, int $edits = 1, string $about = '' ) {
 		$had_copy = (bool) $this->waiting_copy( $post_id );
 		$target   = $this->edit_target( $post_id );
 		if ( is_wp_error( $target ) ) {
@@ -118,7 +120,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 		$before = (string) get_post( $target )->post_content;
 		$saved  = $this->save_content( $target, $content );
 		if ( true === $saved && (string) get_post( $target )->post_content !== $before ) {
-			WPBakery_Uncode_MCP_Change_Log::note_page( $this->live_id( $post_id ), $this->edit_result( $post_id ), $edits );
+			WPBakery_Uncode_MCP_Change_Log::note_page( $this->live_id( $post_id ), $this->edit_result( $post_id ), $edits, false, $about );
 		}
 		if ( is_wp_error( $saved ) && ! $had_copy && $target !== $post_id ) {
 			$this->remove_copy( $post_id, $target );
@@ -143,19 +145,102 @@ class WPBakery_Uncode_MCP_Page_Store {
 		$live   = $this->live_id( $post_id );
 		$target = $this->read_target( $live );
 		$is_live = in_array( get_post_status( $target ), self::LIVE_STATUSES, true );
+		$type    = (string) get_post_type( $live );
+		// Content Blocks have no address of their own, so the editor is the only place to look at one.
+		$url     = ! is_post_type_viewable( $type ) ? get_edit_post_link( $target, 'raw' ) : ( $is_live ? get_permalink( $target ) : get_preview_post_link( $target ) );
 		return array(
 			'live_post_id' => $live,
 			'waiting'      => $target !== $live,
-			'preview_url'  => (string) ( $is_live ? get_permalink( $target ) : get_preview_post_link( $target ) ),
+			'preview_url'  => (string) $url,
+		) + ( 'uncodeblock' === $type ? array( 'used_by' => WPBakery_Uncode_MCP_Finder::block_uses( $live ) ) : array() );
+	}
+
+	/**
+	 * A new draft with the content and settings of a page. Changes waiting on that page are left out.
+	 *
+	 * @return int|WP_Error
+	 */
+	public function copy( int $post_id, string $title = '' ) {
+		$from = get_post( $this->live_id( $post_id ) );
+		if ( ! $from || ! in_array( $from->post_type, WPBakery_Uncode_MCP_Finder::TYPES, true ) ) {
+			return new WP_Error( 'invalid_post', __( 'Only pages, posts, portfolio items and Content Blocks can be copied.', 'wpbakery-uncode-mcp' ) );
+		}
+		if ( ! current_user_can( 'edit_post', $from->ID ) || ! current_user_can( get_post_type_object( $from->post_type )->cap->create_posts ) ) {
+			return new WP_Error( 'cannot_create', __( 'Your WordPress user is not allowed to copy this page.', 'wpbakery-uncode-mcp' ) );
+		}
+		/* translators: %s: page title */
+		$title = '' === $title ? sprintf( __( '%s (copy)', 'wpbakery-uncode-mcp' ), $from->post_title ) : $title;
+		$id    = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'    => $from->post_type,
+					'post_status'  => 'draft',
+					'post_title'   => $title,
+					'post_excerpt' => $from->post_excerpt,
+					'post_parent'  => $from->post_parent,
+				)
+			),
+			true
 		);
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		$saved = $this->apply_state( $id, $this->state( $from->ID ) );
+		if ( is_wp_error( $saved ) ) {
+			wp_delete_post( $id, true );
+			return $saved;
+		}
+		foreach ( get_object_taxonomies( $from->post_type, 'objects' ) as $name => $taxonomy ) {
+			$terms = $taxonomy->show_ui || 'post_format' === $name ? wp_get_object_terms( $from->ID, $name, array( 'fields' => 'ids' ) ) : array();
+			if ( $terms && ! is_wp_error( $terms ) ) {
+				wp_set_object_terms( $id, $terms, $name );
+			}
+		}
+		/* translators: %s: page title */
+		WPBakery_Uncode_MCP_Change_Log::note_page( $id, 'draft', 0, true, sprintf( __( 'copied from "%s"', 'wpbakery-uncode-mcp' ), $from->post_title ) );
+		return $id;
+	}
+
+	/**
+	 * @param int $media_id Image, or 0 for none. On a live page it waits like any other edit.
+	 * @return true|WP_Error
+	 */
+	public function set_featured_image( int $post_id, int $media_id ) {
+		if ( $media_id && ! wp_attachment_is_image( $media_id ) && 'image/svg+xml' !== get_post_mime_type( $media_id ) ) {
+			return new WP_Error( 'not_an_image', __( 'There is no image with that id in the media library.', 'wpbakery-uncode-mcp' ) );
+		}
+		$old = (int) get_post_meta( $this->read_target( $post_id ), '_thumbnail_id', true );
+		if ( $old === $media_id ) {
+			return true;
+		}
+		$target = $this->edit_target( $post_id );
+		if ( is_wp_error( $target ) ) {
+			return $target;
+		}
+		$media_id ? update_post_meta( $target, '_thumbnail_id', $media_id ) : delete_post_meta( $target, '_thumbnail_id' );
+		$name = static fn( int $id ): string => $id ? wp_basename( (string) get_attached_file( $id ) ) : '';
+		WPBakery_Uncode_MCP_Change_Log::note_settings(
+			'page',
+			array(
+				'_thumbnail_id' => array(
+					'label' => __( 'Featured image', 'wpbakery-uncode-mcp' ),
+					'old'   => $name( $old ),
+					'new'   => $name( $media_id ),
+				),
+			),
+			$this->edit_result( $post_id ),
+			$this->live_id( $post_id )
+		);
+		return true;
 	}
 
 	/**
 	 * Publish a draft, or apply waiting changes to the live page.
 	 *
+	 * @param bool $anyway The user saw the leftovers and wants to publish. Counts only for the version they were asked about.
 	 * @return array|WP_Error
 	 */
-	public function publish( int $post_id ) {
+	public function publish( int $post_id, bool $anyway = false ) {
 		$live = $this->live_id( $post_id );
 		$post = get_post( $live );
 		if ( ! $post || 'revision' === $post->post_type ) {
@@ -171,12 +256,20 @@ class WPBakery_Uncode_MCP_Page_Store {
 			if ( get_post_meta( $live, self::BASE, true ) !== $this->hash( $before ) ) {
 				return new WP_Error( 'page_changed', __( 'The live page changed after these edits began, so nothing was published. Discard the waiting changes and make them again on the current page.', 'wpbakery-uncode-mcp' ) );
 			}
+			$held = $this->hold( $live, $copy, $anyway );
+			if ( $held ) {
+				return $held;
+			}
 			$applied = $this->apply_state( $live, $this->state( $copy ) );
 			if ( is_wp_error( $applied ) ) {
 				return $applied;
 			}
 			$this->remove_copy( $live, $copy );
 		} elseif ( in_array( $post->post_status, array( 'draft', 'pending' ), true ) ) {
+			$held = $this->hold( $live, 0, $anyway );
+			if ( $held ) {
+				return $held;
+			}
 			$result = $this->set_status( $live, 'publish' );
 			if ( is_wp_error( $result ) ) {
 				return $result;
@@ -194,6 +287,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 			'after'  => $this->hash( $this->state( $live ) ),
 		);
 		update_post_meta( $live, self::VERSIONS, wp_slash( array_slice( $versions, -self::MAX_VERSIONS ) ) );
+		delete_post_meta( $live, self::HELD );
 		WPBakery_Uncode_MCP_Change_Log::note_page( $live, 'published' );
 
 		return array(
@@ -270,6 +364,33 @@ class WPBakery_Uncode_MCP_Page_Store {
 			'restored_to'  => $last['time'],
 			'undos_left'   => count( $versions ),
 			'cache'        => self::clear_cache( $live ),
+		);
+	}
+
+	/**
+	 * What to say instead of publishing, when something looks unfinished.
+	 *
+	 * @param int $copy Waiting copy, or 0 for a draft.
+	 */
+	private function hold( int $live, int $copy, bool $anyway ): ?array {
+		$state = $this->state( $copy ?: $live );
+		$image = static fn( array $from ): int => (int) ( $from['meta']['_thumbnail_id'][0] ?? 0 );
+		$found = WPBakery_Uncode_MCP_Leftovers::find( $state['content'], $image( $state ) );
+		if ( $found && $copy ) {
+			$now   = $this->state( $live );
+			$found = WPBakery_Uncode_MCP_Leftovers::new_ones( $found, WPBakery_Uncode_MCP_Leftovers::find( $now['content'], $image( $now ) ) );
+		}
+		$hash = $this->hash( $state );
+		if ( ! $found || ( $anyway && get_post_meta( $live, self::HELD, true ) === $hash ) ) {
+			return null;
+		}
+		update_post_meta( $live, self::HELD, $hash );
+		return array(
+			'success'   => false,
+			'published' => false,
+			'post_id'   => $live,
+			'leftovers' => $found,
+			'message'   => __( 'Nothing was published yet. This page still has the leftovers listed here. Show them to the user and offer to fix them. If they want to publish as it is, call publish-page again with publish_anyway set to true.', 'wpbakery-uncode-mcp' ),
 		);
 	}
 
@@ -357,6 +478,15 @@ class WPBakery_Uncode_MCP_Page_Store {
 	}
 
 	/**
+	 * Uncode drops colour settings that say nothing new whenever a page is saved.
+	 * Doing the same first keeps that apart from a save that went wrong.
+	 */
+	public static function as_stored( string $content ): string {
+		$clean = 'uncode_get_clean_dynamic_css_shortcode_content';
+		return function_exists( $clean ) && false !== has_filter( 'content_save_pre', $clean ) ? wp_unslash( (string) $clean( wp_slash( $content ) ) ) : $content;
+	}
+
+	/**
 	 * Save content, confirm WordPress stored it as sent, and refresh page CSS.
 	 *
 	 * @param int    $post_id Post ID.
@@ -368,7 +498,8 @@ class WPBakery_Uncode_MCP_Page_Store {
 		if ( ! $post ) {
 			return new WP_Error( 'invalid_post', __( 'Post not found.', 'wpbakery-uncode-mcp' ) );
 		}
-		$before = (string) $post->post_content;
+		$before  = (string) $post->post_content;
+		$content = self::as_stored( $content );
 
 		$saved = $this->write_content( $post_id, $content );
 		if ( is_wp_error( $saved ) ) {

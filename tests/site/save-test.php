@@ -46,4 +46,17 @@ remove_filter( 'content_save_pre', $mangle );
 mcp_check( 'altered save is an error', mcp_is_error( $r, 'save_mismatch' ), $r );
 mcp_check( 'altered save is rolled back', $before === get_post( $id )->post_content, get_post( $id )->post_content );
 
+// Uncode drops a colour setting that says nothing new.
+if ( function_exists( 'uncode_get_clean_dynamic_css_shortcode_content' ) ) {
+	$id = mcp_page( $row( 'x' ) );
+	$r  = $data->apply_content_ops( $id, array( array( 'op' => 'set_attrs', 'path' => '0/0', 'attrs' => array( 'back_color_type' => 'uncode-palette' ) ) ) );
+	mcp_check( 'a setting Uncode drops is not taken for damage', ! is_wp_error( $r ), $r );
+	$before  = get_post( $id )->post_content;
+	$meddler = static fn( $text ) => str_replace( 'NEW', 'OTHER', $text );
+	add_filter( 'content_save_pre', $meddler );
+	$r = $data->apply_content_ops( $id, array( array( 'op' => 'set_attrs', 'path' => '0/0', 'attrs' => array( 'el_class' => 'NEW', 'back_color_type' => 'uncode-palette' ) ) ) );
+	remove_filter( 'content_save_pre', $meddler );
+	mcp_check( 'any other change on save is still refused', mcp_is_error( $r, 'save_mismatch' ) && get_post( $id )->post_content === $before, $r );
+}
+
 mcp_finish( 'save-test' );

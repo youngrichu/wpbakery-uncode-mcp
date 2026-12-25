@@ -12,9 +12,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 class WPBakery_Uncode_MCP_Content_Tree {
 	public const TEXT_TAG = '#text';
 	public const TEXT_LIMIT = 160;
+	/** These always hold something, so without an ending the page is broken. */
+	private const NEEDS_ENDING = '/^(vc_section|vc_(row|column|tab|tabs|tta|accordion|raw)(_\w+)?|vc_message|uncode_(slider|flexbox\w*))$/';
+
+	/** @var array<int, true> Where elements start that are written without an ending, such as [vc_single_image media="5"]. */
+	private $singles = array();
 
 	public function parse( string $content ): array {
-		$warnings = array();
+		$this->singles = $this->find_singles( $content );
+		$warnings      = array();
 		$result   = $this->parse_range( $content, 0, null, array(), $warnings );
 		return array(
 			'nodes'    => $result['nodes'],
@@ -54,6 +60,10 @@ class WPBakery_Uncode_MCP_Content_Tree {
 			$open = '[' . $tag . $this->serialize_attrs( $node['attrs'] ?? array() );
 			if ( ! empty( $node['self_closing'] ) ) {
 				$out .= $open . ' /]';
+				continue;
+			}
+			if ( ! empty( $node['single'] ) && empty( $node['children'] ) ) {
+				$out .= $open . ']';
 				continue;
 			}
 			$out .= $open . ']' . $this->serialize( $node['children'] ?? array() ) . '[/' . $tag . ']';
@@ -764,6 +774,49 @@ class WPBakery_Uncode_MCP_Content_Tree {
 		);
 	}
 
+	/**
+	 * One pass over the page that pairs each ending with the nearest start before it.
+	 * Starts left without an ending stand alone, as WordPress treats them.
+	 *
+	 * @return array<int, true>
+	 */
+	private function find_singles( string $content ): array {
+		$open    = array();
+		$singles = array();
+		$i       = 0;
+		while ( false !== ( $i = strpos( $content, '[', $i ) ) ) {
+			if ( '/' === ( $content[ $i + 1 ] ?? '' ) ) {
+				$close = $this->read_tag_name( $content, $i + 2 );
+				$end   = null === $close ? null : $this->closing_bracket( $content, $close['end'] );
+				if ( null === $end ) {
+					++$i;
+					continue;
+				}
+				$at = array_search( $close['tag'], array_reverse( $open, true ), true );
+				while ( false !== $at && array_key_last( $open ) !== $at ) {
+					$singles[ array_key_last( $open ) ] = array_pop( $open );
+				}
+				if ( false !== $at ) {
+					array_pop( $open );
+				}
+				$i = $end;
+				continue;
+			}
+			$start = $this->read_open( $content, $i );
+			if ( null === $start ) {
+				++$i;
+				continue;
+			}
+			if ( ! $start['self_closing'] ) {
+				$open[ $i ] = $start['tag'];
+			}
+			$i = $start['end'];
+		}
+		// A plain word in brackets, such as [sic], is text.
+		$is_element = static fn( string $tag ): bool => 1 === preg_match( '/[_-]/', $tag ) && ! preg_match( self::NEEDS_ENDING, $tag );
+		return array_fill_keys( array_keys( array_filter( $singles + $open, $is_element ) ), true );
+	}
+
 	private function parse_range( string $content, int $offset, ?string $closer, array $ancestors, array &$warnings ): array {
 		$nodes = array();
 		$len   = strlen( $content );
@@ -829,6 +882,11 @@ class WPBakery_Uncode_MCP_Content_Tree {
 			$flush();
 			if ( $open['self_closing'] ) {
 				$nodes[] = $this->element( $open['tag'], $open['attrs'], array(), true );
+				$i       = $open['end'];
+				continue;
+			}
+			if ( isset( $this->singles[ $i ] ) ) {
+				$nodes[] = $this->element( $open['tag'], $open['attrs'], array(), false ) + array( 'single' => true );
 				$i       = $open['end'];
 				continue;
 			}
@@ -1020,13 +1078,11 @@ class WPBakery_Uncode_MCP_Content_Tree {
 		return null;
 	}
 
+	/** WordPress also takes a non-breaking or zero-width space between settings. */
 	private function skip_ws( string $content, int $offset ): int {
-		$len = strlen( $content );
-		while ( $offset < $len && preg_match( '/\s/', $content[ $offset ] ) ) {
-			++$offset;
-		}
-		return $offset;
+		return preg_match( '/\G(?:\s|\xC2\xA0|\xE2\x80\x8B)+/', $content, $found, 0, $offset ) ? $offset + strlen( $found[0] ) : $offset;
 	}
+
 
 	private function serialize_attrs( array $attrs ): string {
 		$out = '';

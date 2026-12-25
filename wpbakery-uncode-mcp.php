@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MCP Tools for WPBakery + Uncode
  * Description:       Extends the WordPress MCP Adapter to expose WPBakery and Uncode editing actions as MCP tools for AI agents.
- * Version:           0.6.1
+ * Version:           0.7.0
  * Requires at least: 6.9
  * Tested up to:      6.9
  * Requires PHP:      8.0
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.6.1' );
+define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.7.0' );
 define( 'WPBAKERY_UNCODE_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_BASENAME', plugin_basename( __FILE__ ) );
@@ -227,6 +227,11 @@ function wpbakery_uncode_mcp_init(): void {
 
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-content-tree.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-page-store.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-finder.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sections.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-leftovers.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-svg.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-media.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-theme-settings.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-data.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-shortcode-service.php';
@@ -239,6 +244,7 @@ function wpbakery_uncode_mcp_init(): void {
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-composer-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-content-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-publish-abilities.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-building-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-change-log-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-ability-registrar.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-plugin.php';
