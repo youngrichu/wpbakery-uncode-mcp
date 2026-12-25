@@ -69,7 +69,7 @@ class WPBakery_Uncode_MCP_Admin {
 			return;
 		}
 
-		wp_add_inline_style( 'wp-admin', '.wpbakery-uncode-mcp-wrap .card{max-width:none}.wpbakery-uncode-mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.wpbakery-uncode-mcp-code{white-space:pre;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px}.wpbakery-uncode-mcp-kv{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center}.wpbakery-uncode-mcp-tool{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wpbakery-uncode-mcp-tool:last-child{border-bottom:none}.wpbakery-uncode-mcp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row input{flex:1 1 280px}.wpbakery-uncode-mcp-warning{margin-top:12px;padding:12px 14px;border-left:4px solid #b45309;background:#fff7ed;color:#7c2d12;border-radius:6px}.wpbakery-uncode-mcp-scroll{overflow-x:auto}.wpbakery-uncode-mcp-wrap [hidden]{display:none}.wpbakery-uncode-mcp-wrap .card{padding:16px;margin-top:12px}.wpbakery-uncode-mcp-apps{display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0}@media(max-width:600px){.wpbakery-uncode-mcp-kv{grid-template-columns:1fr}}.wpbakery-uncode-mcp-wrap .card{min-width:0;box-sizing:border-box}.wpbakery-uncode-mcp-code.is-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}' );
+		wp_add_inline_style( 'wp-admin', '.wpbakery-uncode-mcp-wrap .card{max-width:none}.wpbakery-uncode-mcp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}.wpbakery-uncode-mcp-code{white-space:pre;overflow:auto;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-size:12px}.wpbakery-uncode-mcp-kv{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center}.wpbakery-uncode-mcp-tool{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #eee}.wpbakery-uncode-mcp-tool:last-child{border-bottom:none}.wpbakery-uncode-mcp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wpbakery-uncode-mcp-password-row input{flex:1 1 280px}.wpbakery-uncode-mcp-warning{margin-top:12px;padding:12px 14px;border-left:4px solid #b45309;background:#fff7ed;color:#7c2d12;border-radius:6px}.wpbakery-uncode-mcp-scroll{overflow-x:auto}.wpbakery-uncode-mcp-changes td{overflow-wrap:anywhere;min-width:90px}.wpbakery-uncode-mcp-wrap [hidden]{display:none}.wpbakery-uncode-mcp-wrap .card{padding:16px;margin-top:12px}.wpbakery-uncode-mcp-apps{display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0}@media(max-width:600px){.wpbakery-uncode-mcp-kv{grid-template-columns:1fr}}.wpbakery-uncode-mcp-wrap .card{min-width:0;box-sizing:border-box}.wpbakery-uncode-mcp-code.is-wrapped{white-space:pre-wrap;overflow-wrap:anywhere}' );
 
 		wp_enqueue_script( 'wumcp-client-setup', WPBAKERY_UNCODE_MCP_URL . 'assets/client-setup.js', array(), WPBAKERY_UNCODE_MCP_VERSION, true );
 		wp_enqueue_script( 'wumcp-connect', WPBAKERY_UNCODE_MCP_URL . 'assets/connect.js', array( 'wumcp-client-setup' ), WPBAKERY_UNCODE_MCP_VERSION, true );
@@ -106,10 +106,13 @@ class WPBakery_Uncode_MCP_Admin {
 			<h1><?php esc_html_e( 'MCP Tools for WPBakery + Uncode', 'wpbakery-uncode-mcp' ); ?></h1>
 			<h2 class="nav-tab-wrapper">
 				<a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . self::PAGE_SLUG . '&tab=connection' ) ); ?>" class="nav-tab <?php echo esc_attr( 'connection' === $tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'Connection', 'wpbakery-uncode-mcp' ); ?></a>
+				<a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . self::PAGE_SLUG . '&tab=changes' ) ); ?>" class="nav-tab <?php echo esc_attr( 'changes' === $tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'Changes', 'wpbakery-uncode-mcp' ); ?></a>
 				<a href="<?php echo esc_url( admin_url( 'options-general.php?page=' . self::PAGE_SLUG . '&tab=tools' ) ); ?>" class="nav-tab <?php echo esc_attr( 'tools' === $tab ? 'nav-tab-active' : '' ); ?>"><?php esc_html_e( 'Tools', 'wpbakery-uncode-mcp' ); ?></a>
 			</h2>
 
-			<?php if ( 'tools' === $tab ) : ?>
+			<?php if ( 'changes' === $tab ) : ?>
+				<?php $this->render_changes(); ?>
+			<?php elseif ( 'tools' === $tab ) : ?>
 				<form method="post" action="options.php" class="card" style="padding:16px;">
 					<?php settings_fields( self::SETTINGS_GROUP ); ?>
 					<p><?php esc_html_e( 'Toggle MCP tools on/off. Disabled tools are not registered in the MCP server.', 'wpbakery-uncode-mcp' ); ?></p>
@@ -245,6 +248,120 @@ class WPBakery_Uncode_MCP_Admin {
 				<input id="wumcp-server-pass" type="password" autocomplete="off" spellcheck="false" />
 			</div>
 		</div>
+		<?php
+	}
+
+	private function render_changes(): void {
+		$per_page = 50;
+		$pages    = max( 1, (int) ceil( WPBakery_Uncode_MCP_Change_Log::count() / $per_page ) );
+		$paged    = min( $pages, max( 1, absint( $_GET['paged'] ?? 1 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$entries  = WPBakery_Uncode_MCP_Change_Log::entries(
+			array(
+				'limit'  => $per_page,
+				'offset' => ( $paged - 1 ) * $per_page,
+			)
+		);
+		$results  = array(
+			'draft'     => __( 'Draft', 'wpbakery-uncode-mcp' ),
+			'waiting'   => __( 'Waiting to be published', 'wpbakery-uncode-mcp' ),
+			'published' => __( 'Published', 'wpbakery-uncode-mcp' ),
+			'discarded' => __( 'Discarded', 'wpbakery-uncode-mcp' ),
+			'undone'    => __( 'Undone', 'wpbakery-uncode-mcp' ),
+			'live'      => __( 'Live', 'wpbakery-uncode-mcp' ),
+			'restored'  => __( 'Restored', 'wpbakery-uncode-mcp' ),
+		);
+		?>
+		<div class="card">
+			<h2><?php esc_html_e( 'What AI apps changed on this site', 'wpbakery-uncode-mcp' ); ?></h2>
+			<?php if ( ! $entries ) : ?>
+				<p><?php esc_html_e( 'Nothing yet. Changes made by a connected AI app will appear here.', 'wpbakery-uncode-mcp' ); ?></p>
+			<?php else : ?>
+				<div class="wpbakery-uncode-mcp-scroll"><table class="widefat striped wpbakery-uncode-mcp-changes">
+					<thead><tr>
+						<th scope="col"><?php esc_html_e( 'When', 'wpbakery-uncode-mcp' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Connection', 'wpbakery-uncode-mcp' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'What', 'wpbakery-uncode-mcp' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Result', 'wpbakery-uncode-mcp' ); ?></th>
+					</tr></thead>
+					<tbody>
+						<?php foreach ( $entries as $entry ) : ?>
+							<tr>
+								<td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $entry['time'] ) ) ); ?></td>
+								<td><?php echo esc_html( '' === $entry['connection'] ? $entry['user'] : $entry['connection'] . ' (' . $entry['user'] . ')' ); ?></td>
+								<td>
+									<?php if ( '' !== $entry['url'] ) : ?>
+										<a href="<?php echo esc_url( $entry['url'] ); ?>"><?php echo esc_html( $entry['summary'] ); ?></a>
+									<?php else : ?>
+										<?php echo esc_html( $entry['summary'] ); ?>
+									<?php endif; ?>
+									<?php $this->render_change_details( $entry['details'] ); ?>
+								</td>
+								<td><?php echo esc_html( $results[ $entry['result'] ] ?? $entry['result'] ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table></div>
+				<?php if ( $pages > 1 ) : ?>
+					<div class="tablenav"><div class="tablenav-pages">
+						<?php
+						echo wp_kses_post(
+							(string) paginate_links(
+								array(
+									'base'    => add_query_arg( 'paged', '%#%', admin_url( 'options-general.php?page=' . self::PAGE_SLUG . '&tab=changes' ) ),
+									'format'  => '',
+									'current' => $paged,
+									'total'   => $pages,
+								)
+							)
+						);
+						?>
+					</div></div>
+				<?php endif; ?>
+			<?php endif; ?>
+			<p class="description"><?php esc_html_e( 'The last 500 changes are kept. Edits people make in wp-admin are not listed.', 'wpbakery-uncode-mcp' ); ?></p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Old and new values, when the one-line summary could not show them all.
+	 */
+	private function render_change_details( array $details ): void {
+		$long = array_filter(
+			$details['changes'],
+			static fn( array $change ): bool => empty( $change['hidden'] ) && max( $change['old']['length'], $change['new']['length'] ) > 40
+		);
+		if ( ! $long && ( $details['total'] <= 3 && ! $details['created'] || ! $details['changes'] ) ) {
+			return;
+		}
+		$show = static function ( array $value ): string {
+			$cut = $value['length'] > mb_strlen( $value['text'] );
+			/* translators: %s: number of characters */
+			return $value['text'] . ( $cut ? '… ' . sprintf( __( '(%s characters in all)', 'wpbakery-uncode-mcp' ), number_format_i18n( $value['length'] ) ) : '' );
+		};
+		?>
+		<details>
+			<summary><?php esc_html_e( 'Old and new values', 'wpbakery-uncode-mcp' ); ?></summary>
+			<?php foreach ( $details['changes'] as $change ) : ?>
+				<p>
+					<strong><?php echo esc_html( $change['label'] ); ?></strong><br />
+					<?php if ( ! empty( $change['hidden'] ) ) : ?>
+						<?php esc_html_e( 'Value hidden', 'wpbakery-uncode-mcp' ); ?>
+					<?php else : ?>
+						<?php esc_html_e( 'Old:', 'wpbakery-uncode-mcp' ); ?> <code><?php echo esc_html( $show( $change['old'] ) ); ?></code><br />
+						<?php esc_html_e( 'New:', 'wpbakery-uncode-mcp' ); ?> <code><?php echo esc_html( $show( $change['new'] ) ); ?></code>
+					<?php endif; ?>
+				</p>
+			<?php endforeach; ?>
+			<?php if ( $details['total'] > count( $details['changes'] ) ) : ?>
+				<p>
+					<?php
+					/* translators: %d: number of settings */
+					echo esc_html( sprintf( __( 'And %d more settings.', 'wpbakery-uncode-mcp' ), $details['total'] - count( $details['changes'] ) ) );
+					?>
+				</p>
+			<?php endif; ?>
+		</details>
 		<?php
 	}
 
@@ -392,6 +509,7 @@ class WPBakery_Uncode_MCP_Admin {
 				'wpbakery-uncode-mcp/sync-logo-variants',
 			),
 			'Snapshots & Recovery' => array(
+				'wpbakery-uncode-mcp/list-changes',
 				'wpbakery-uncode-mcp/create-theme-options-snapshot',
 				'wpbakery-uncode-mcp/list-theme-options-snapshots',
 				'wpbakery-uncode-mcp/restore-theme-options-snapshot',

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       MCP Tools for WPBakery + Uncode
  * Description:       Extends the WordPress MCP Adapter to expose WPBakery and Uncode editing actions as MCP tools for AI agents.
- * Version:           0.4.0
+ * Version:           0.5.0
  * Requires at least: 6.9
  * Tested up to:      6.9
  * Requires PHP:      8.0
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.4.0' );
+define( 'WPBAKERY_UNCODE_MCP_VERSION', '0.5.0' );
 define( 'WPBAKERY_UNCODE_MCP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_URL', plugin_dir_url( __FILE__ ) );
 define( 'WPBAKERY_UNCODE_MCP_BASENAME', plugin_basename( __FILE__ ) );
@@ -109,12 +109,20 @@ function wpbakery_uncode_mcp_register_ability( string $name, array $args ) {
 		$args['description'] .= ' ' . __( 'Affects the whole live site at once: warn the user, say what will change, and get a yes first.', 'wpbakery-uncode-mcp' );
 	}
 
+	if ( isset( $args['execute_callback'] ) ) {
+		$tool                     = (string) preg_replace( '#^.*/#', '', $name );
+		$callback                 = $args['execute_callback'];
+		$args['execute_callback'] = static fn( ...$input ) => WPBakery_Uncode_MCP_Change_Log::run( $tool, $callback, $input );
+	}
+
 	return wp_register_ability( $name, $args );
 }
 
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-tool-catalog.php';
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-connections.php';
 WPBakery_Uncode_MCP_Connections::register_hooks();
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-change-log.php';
+WPBakery_Uncode_MCP_Change_Log::register_hooks();
 
 /**
  * Whether an MCP tool is enabled via admin settings.
@@ -230,12 +238,14 @@ function wpbakery_uncode_mcp_init(): void {
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-composer-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-content-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-publish-abilities.php';
+	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-change-log-abilities.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/abilities/class-ability-registrar.php';
 	require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-plugin.php';
 	if ( is_admin() ) {
 		require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/admin/class-admin.php';
 	}
 
+	WPBakery_Uncode_MCP_Change_Log::install();
 	WPBakery_Uncode_MCP_Page_Store::register_hooks();
 	WPBakery_Uncode_MCP_Plugin::instance();
 

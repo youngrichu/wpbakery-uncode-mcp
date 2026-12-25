@@ -106,19 +106,34 @@ class WPBakery_Uncode_MCP_Page_Store {
 	/**
 	 * Save an edit where it belongs: on the draft itself, or on a live page's waiting copy.
 	 *
+	 * @param int $edits How many edits this save holds, for the change log.
 	 * @return true|WP_Error
 	 */
-	public function save_edit( int $post_id, string $content ) {
+	public function save_edit( int $post_id, string $content, int $edits = 1 ) {
 		$had_copy = (bool) $this->waiting_copy( $post_id );
 		$target   = $this->edit_target( $post_id );
 		if ( is_wp_error( $target ) ) {
 			return $target;
 		}
-		$saved = $this->save_content( $target, $content );
+		$before = (string) get_post( $target )->post_content;
+		$saved  = $this->save_content( $target, $content );
+		if ( true === $saved && (string) get_post( $target )->post_content !== $before ) {
+			WPBakery_Uncode_MCP_Change_Log::note_page( $this->live_id( $post_id ), $this->edit_result( $post_id ), $edits );
+		}
 		if ( is_wp_error( $saved ) && ! $had_copy && $target !== $post_id ) {
 			$this->remove_copy( $post_id, $target );
 		}
 		return $saved;
+	}
+
+	/** Where an edit ended up, in the change log's words. */
+	public function edit_result( int $post_id ): string {
+		$live   = $this->live_id( $post_id );
+		$target = $this->read_target( $live );
+		if ( $target !== $live ) {
+			return 'waiting';
+		}
+		return in_array( get_post_status( $target ), self::LIVE_STATUSES, true ) ? 'live' : 'draft';
 	}
 
 	/**
@@ -179,6 +194,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 			'after'  => $this->hash( $this->state( $live ) ),
 		);
 		update_post_meta( $live, self::VERSIONS, wp_slash( array_slice( $versions, -self::MAX_VERSIONS ) ) );
+		WPBakery_Uncode_MCP_Change_Log::note_page( $live, 'published' );
 
 		return array(
 			'success' => true,
@@ -202,6 +218,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 			return new WP_Error( 'nothing_waiting', __( 'This page has no waiting changes.', 'wpbakery-uncode-mcp' ) );
 		}
 		$this->remove_copy( $live, $copy );
+		WPBakery_Uncode_MCP_Change_Log::note_page( $live, 'discarded' );
 		return array(
 			'success' => true,
 			'post_id' => $live,
@@ -244,6 +261,7 @@ class WPBakery_Uncode_MCP_Page_Store {
 		} else {
 			delete_post_meta( $live, self::VERSIONS );
 		}
+		WPBakery_Uncode_MCP_Change_Log::note_page( $live, 'undone' );
 
 		return array(
 			'success'      => true,

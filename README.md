@@ -94,6 +94,7 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `wpbakery-uncode-mcp/publish-page`
 - `wpbakery-uncode-mcp/discard-page-changes`
 - `wpbakery-uncode-mcp/undo-last-publish`
+- `wpbakery-uncode-mcp/list-changes`
 - `wpbakery-uncode-mcp/list-theme-settings`
 - `wpbakery-uncode-mcp/update-theme-settings`
 - `wpbakery-uncode-mcp/update-page-content`
@@ -145,6 +146,16 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `publish-page` stops if someone changed the live page in the meantime. `discard-page-changes` drops the waiting copy.
 - `undo-last-publish` puts the page back to how it was before the last publish, up to ten times. It stops if the page was changed since. Saving an AI-made page in the WPBakery editor for the first time counts as a change, because Uncode adds its default page settings.
 - Theme options have no draft. `update-theme-settings` changes the whole site at once, after saving a snapshot. `restore-last-snapshot` reverses it.
+
+## Change log
+
+`Settings > WPBakery MCP > Changes` lists what AI apps changed: when, through which connection, on which page or setting, and whether it is a draft, waiting, live, undone or restored. `list-changes` gives an AI app the same list.
+
+- The last 500 changes are kept. Any administrator can see them.
+- Settings keep their old and new values, cut at 200 characters. Page edits keep only how many there were.
+- Settings that look like keys or passwords are listed without their values.
+- Edits people make in wp-admin are not listed.
+- Deleting the plugin deletes the log. Turning it off does not.
 
 ## Theme settings
 

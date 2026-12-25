@@ -142,8 +142,32 @@ class WPBakery_Uncode_MCP_Data {
 		if ( get_option( $name ) !== $next ) {
 			return new WP_Error( 'save_failed', __( 'WordPress did not save the theme options.', 'wpbakery-uncode-mcp' ) );
 		}
+		WPBakery_Uncode_MCP_Change_Log::note_settings( 'theme', $this->theme_changes( $old, $next ), $check ? 'live' : 'restored' );
 
 		return array_merge( array( 'snapshot_id' => $snapshot['snapshot_id'] ), $this->theme->after_write() );
+	}
+
+	/**
+	 * @return array<string, array{label: string, old: mixed, new: mixed}>
+	 */
+	private function theme_changes( array $old, array $next ): array {
+		$schema  = $this->theme->schema();
+		$changes = array();
+		foreach ( array_unique( array_merge( array_keys( $next ), array_keys( $old ) ) ) as $id ) {
+			// A setting never saved shows Uncode's default on the site.
+			$default = $schema[ $id ]['std'] ?? '';
+			$was     = array_key_exists( $id, $old ) ? $old[ $id ] : $default;
+			$now     = array_key_exists( $id, $next ) ? $next[ $id ] : $default;
+			if ( $was !== $now ) {
+				$label          = trim( wp_strip_all_tags( (string) ( $schema[ $id ]['label'] ?? '' ) ) );
+				$changes[ $id ] = array(
+					'label' => '' === $label ? (string) $id : $label,
+					'old'   => $was,
+					'new'   => $now,
+				);
+			}
+		}
+		return $changes;
 	}
 
 	private function unknown_theme_setting( array $names ): WP_Error {
@@ -265,7 +289,7 @@ class WPBakery_Uncode_MCP_Data {
 				$result['content'],
 				current_user_can( 'unfiltered_html' )
 			);
-			$saved  = $this->pages->save_edit( $post_id, $stored );
+			$saved  = $this->pages->save_edit( $post_id, $stored, count( $ops ) );
 			if ( is_wp_error( $saved ) ) {
 				return $saved;
 			}
@@ -368,6 +392,7 @@ class WPBakery_Uncode_MCP_Data {
 		if ( ! empty( $meta ) ) {
 			$this->update_uncode_meta( $post_id, $meta );
 		}
+		WPBakery_Uncode_MCP_Change_Log::note_page( $post_id, 'draft', 0, true );
 
 		return $this->get_page_payload( (int) $post_id, false );
 	}
@@ -490,9 +515,20 @@ class WPBakery_Uncode_MCP_Data {
 		if ( is_wp_error( $target ) ) {
 			return $target;
 		}
+		$changes = array();
 		foreach ( $clean as $key => $value ) {
+			$old = get_post_meta( $target, $key, true );
 			update_post_meta( $target, $key, wp_slash( $value ) );
+			$new = get_post_meta( $target, $key, true );
+			if ( $old !== $new ) {
+				$changes[ $key ] = array(
+					'label' => $key,
+					'old'   => $old,
+					'new'   => $new,
+				);
+			}
 		}
+		WPBakery_Uncode_MCP_Change_Log::note_settings( 'page', $changes, $this->pages->edit_result( $post_id ), (int) $this->pages->describe( $post_id )['live_post_id'] );
 
 		return $this->pages->describe( $post_id ) + array(
 			'success'      => true,
@@ -2097,7 +2133,19 @@ class WPBakery_Uncode_MCP_Data {
 			$disabled = array_values( array_unique( array_map( 'sanitize_key', $disabled ) ) );
 		}
 
-		update_option( 'wpbakery_uncode_mcp_disabled_elements', $disabled );
+		if ( update_option( 'wpbakery_uncode_mcp_disabled_elements', $disabled ) ) {
+			WPBakery_Uncode_MCP_Change_Log::note_settings(
+				'builder',
+				array(
+					$tag => array(
+						'label' => $tag,
+						'old'   => ! $enabled,
+						'new'   => $enabled,
+					),
+				),
+				'live'
+			);
+		}
 
 		return array(
 			'success'  => true,
@@ -2130,7 +2178,20 @@ class WPBakery_Uncode_MCP_Data {
 			'enabled' => $enabled,
 			'tags'    => $clean_tags,
 		);
-		update_option( 'wpbakery_uncode_mcp_output_debug', $config );
+		$old = get_option( 'wpbakery_uncode_mcp_output_debug', array() );
+		if ( update_option( 'wpbakery_uncode_mcp_output_debug', $config ) ) {
+			WPBakery_Uncode_MCP_Change_Log::note_settings(
+				'builder',
+				array(
+					'output_debug' => array(
+						'label' => __( 'Debug output', 'wpbakery-uncode-mcp' ),
+						'old'   => ! empty( $old['enabled'] ),
+						'new'   => $enabled,
+					),
+				),
+				'live'
+			);
+		}
 
 		return array(
 			'success' => true,
