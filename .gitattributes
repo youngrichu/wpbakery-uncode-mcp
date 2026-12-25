@@ -1,2 +1,7 @@
-# WP Hub runs on the owner's Mac, so `git archive` leaves it out of the plugin.
+# Left out of the plugin zip (bin/build-zip.sh). WP Hub runs on the owner's Mac.
 /hub export-ignore
+/tests export-ignore
+/bin/build-zip.sh export-ignore
+/composer.json export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore

@@ -24,8 +24,9 @@ A WordPress plugin that extends the WordPress MCP Adapter to expose WPBakery and
 
 ## Install
 
-1. Copy this plugin folder into `wp-content/plugins/wpbakery-uncode-mcp`.
-2. Activate WPBakery Page Builder, WordPress MCP Adapter and **MCP Tools for WPBakery + Uncode**.
+1. Run `bin/build-zip.sh`. It makes `wpbakery-uncode-mcp-<version>.zip` from the last commit, without WP Hub and the tests.
+2. In WordPress, open `Plugins > Add Plugin > Upload Plugin` and choose the zip. To update, upload the new one and choose **Replace current with uploaded**. Connections are kept.
+3. Activate WPBakery Page Builder, WordPress MCP Adapter and **MCP Tools for WPBakery + Uncode**.
 
 On WordPress multisite, activate this plugin for the whole network. Logins are shared between the sites, and the plugin has to be active everywhere to limit them.
 

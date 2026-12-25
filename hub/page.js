@@ -40,7 +40,7 @@
 		$( 'sites' ).hidden = ! sites.length;
 		$( 'no-sites' ).hidden = !! sites.length;
 		// With no sites there is nothing to check or list.
-		$( 'refresh' ).hidden = $( 'checked' ).hidden = $( 'changes-section' ).hidden = ! sites.length;
+		$( 'add' ).hidden = $( 'refresh' ).hidden = $( 'checked' ).hidden = $( 'changes-section' ).hidden = ! sites.length;
 		$( 'sites' ).tBodies[ 0 ].replaceChildren( ...sites.map( ( site ) => {
 			const check = checks.get( site.id );
 			const last = check?.changes[ 0 ];
@@ -145,26 +145,31 @@
 		}
 		dialog.showModal();
 	}
-	for ( const what of [ 'add', 'rename', 'remove' ] ) {
-		const dialog = $( `${ what }-dialog` );
-		const submit = dialog.querySelector( '.main' );
-		dialog.querySelector( '[value=cancel]' ).addEventListener( 'click', () => dialog.close() );
-		// The code holds a login, so it does not stay on the page.
-		dialog.addEventListener( 'close', () => dialog.querySelector( 'form' ).reset() );
-		dialog.addEventListener( 'submit', async ( event ) => {
+	function send( form, what, done ) {
+		const submit = form.querySelector( '.main' );
+		const alert = form.querySelector( '[role=alert]' );
+		form.addEventListener( 'submit', async ( event ) => {
 			event.preventDefault();
 			submit.disabled = true;
+			alert.hidden = true;
 			try {
-				await api( what, { id: current?.id, ...Object.fromEntries( new FormData( event.target ) ) } );
-				dialog.close();
+				await api( what, { id: current?.id, ...Object.fromEntries( new FormData( form ) ) } );
+				done();
 				refresh();
 			} catch ( error ) {
-				const alert = dialog.querySelector( '[role=alert]' );
 				alert.textContent = error.message;
 				alert.hidden = false;
 			}
 			submit.disabled = false;
 		} );
+	}
+	send( $( 'first-site' ), 'add', () => $( 'first-site' ).reset() );
+	for ( const what of [ 'add', 'rename', 'remove' ] ) {
+		const dialog = $( `${ what }-dialog` );
+		dialog.querySelector( '[value=cancel]' ).addEventListener( 'click', () => dialog.close() );
+		// The code holds a login, so it does not stay on the page.
+		dialog.addEventListener( 'close', () => dialog.querySelector( 'form' ).reset() );
+		send( dialog.querySelector( 'form' ), what, () => dialog.close() );
 	}
 
 	$( 'add' ).addEventListener( 'click', () => ask( 'add' ) );

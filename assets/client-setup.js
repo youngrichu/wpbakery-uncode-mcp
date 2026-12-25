@@ -40,7 +40,7 @@
 			text: `[mcp_servers.${ name }]\nurl = ${ JSON.stringify( endpoint ) }\nhttp_headers = { ${ pairs( headers ).map( ( pair ) => pair.map( ( part ) => JSON.stringify( part ) ).join( ' = ' ) ).join( ', ' ) } }`,
 		} ),
 		hub: ( site ) => ( {
-			intro: 'Open WP Hub on your Mac, click "Add a site" and paste this code.',
+			intro: 'Open WP Hub on your Mac, and paste this code on its page, not in the terminal.',
 			text: 'wphub1_' + btoa( String.fromCharCode( ...new TextEncoder().encode( JSON.stringify( site ) ) ) ).replaceAll( '+', '-' ).replaceAll( '/', '_' ).replaceAll( '=', '' ),
 		} ),
 		other: ( { name, endpoint, headers } ) => ( {
