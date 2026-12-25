@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WP Hub</title>
+<style>
+:root { color-scheme: light dark; --line: light-dark(#d9dce1, #3a3f47); --soft: light-dark(#f5f6f8, #1d2025); --quiet: light-dark(#59616d, #a3abb7); --good: light-dark(#17693a, #6fd195); --bad: light-dark(#a3261b, #ff9b8f); --accent: light-dark(#1f4fbf, #8fb2ff); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; background: light-dark(#fff, #15171b); color: light-dark(#1a1d22, #e9ebef); }
+main { max-width: 68rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+header, .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+header h1, .bar h2 { margin: 0; flex: 1; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; }
+section { margin-top: 2rem; }
+.quiet { color: var(--quiet); font-size: .9rem; }
+a { color: var(--accent); }
+button, select, input, textarea { font: inherit; color: inherit; background: transparent; border: 1px solid var(--line); border-radius: .4rem; padding: .35rem .8rem; }
+button { cursor: pointer; }
+button:hover { background: var(--soft); }
+button.main { background: var(--accent); border-color: var(--accent); color: light-dark(#fff, #10131a); }
+button.link { border: 0; padding: .25rem .4rem; color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.table { margin-top: .75rem; border: 1px solid var(--line); border-radius: .5rem; container-type: inline-size; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: start; vertical-align: top; padding: .6rem .8rem; border-top: 1px solid var(--line); font-weight: normal; overflow-wrap: anywhere; }
+thead th { border-top: 0; background: var(--soft); font-size: .9rem; color: var(--quiet); }
+tbody th { font-weight: 600; }
+.ok { color: var(--good); } .bad { color: var(--bad); }
+.actions { white-space: nowrap; text-align: end; }
+.empty { padding: 1rem; margin: 0; }
+pre { background: var(--soft); border: 1px solid var(--line); border-radius: .4rem; padding: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: .5rem 0; }
+details { border-top: 1px solid var(--line); padding: .6rem 0; }
+summary { cursor: pointer; }
+dialog { width: min(34rem, calc(100vw - 2rem)); border: 1px solid var(--line); border-radius: .6rem; padding: 1.25rem; color: inherit; background: light-dark(#fff, #15171b); }
+dialog h1 { font-size: 1.15rem; margin: 0 0 .5rem; }
+dialog::backdrop { background: rgb(0 0 0 / .45); overflow: hidden; overscroll-behavior: contain; }
+dialog:modal { overscroll-behavior: contain; }
+dialog textarea, dialog input { width: 100%; margin-top: .25rem; }
+dialog .buttons { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+@container (width < 600px) {
+	table, tbody, tr, th, td { display: block; }
+	thead { display: none; }
+	tr { border-top: 1px solid var(--line); padding: .5rem 0; }
+	tbody tr:first-child { border-top: 0; }
+	th, td { border: 0; padding: .15rem .8rem; }
+	td[data-label]::before { content: attr(data-label) ": "; color: var(--quiet); }
+	.actions { text-align: start; padding-inline: .4rem; }
+}
+</style>
+</head>
+<body>
+<main>
+	<header>
+		<h1>WP Hub</h1>
+		<span id="checked" class="quiet" role="status"></span>
+		<button type="button" id="refresh">Refresh</button>
+		<button type="button" id="add" class="main">Add a site</button>
+	</header>
+	<p id="problem" class="bad" role="alert" hidden></p>
+
+	<section aria-labelledby="sites-title">
+		<h2 id="sites-title">Sites</h2>
+		<div class="table" role="region" aria-labelledby="sites-title" tabindex="0">
+			<p id="no-sites" class="empty" hidden>No sites yet. On a site, open Settings &gt; WPBakery MCP, choose WP Hub and click Connect. Then click "Add a site" here and paste the code.</p>
+			<table id="sites" hidden>
+				<thead><tr><th scope="col">Site</th><th scope="col">Status</th><th scope="col">Last AI change</th><th scope="col">Manage</th></tr></thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</section>
+
+	<section aria-labelledby="changes-title">
+		<div class="bar">
+			<h2 id="changes-title">Changes</h2>
+			<label>Show <select id="filter"><option value="">All sites</option></select></label>
+		</div>
+		<div class="table" role="region" aria-labelledby="changes-title" tabindex="0">
+			<p id="no-changes" class="empty" hidden>No AI changes to show.</p>
+			<table id="changes" hidden>
+				<thead><tr><th scope="col">When</th><th scope="col">Site</th><th scope="col">Connection</th><th scope="col">What</th><th scope="col">Result</th></tr></thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<p class="quiet">The latest 50 changes from each site. Edits people make in WordPress are not listed.</p>
+	</section>
+
+	<section aria-labelledby="setup-title">
+		<h2 id="setup-title">Connect your AI apps</h2>
+		<p id="not-installed" class="bad" hidden>WP Hub is not installed yet, so this will not work. Run "node hub/hub.mjs install" first.</p>
+		<p>Do this once for each app. Sites you add later work without doing it again.</p>
+		<div id="setup"></div>
+	</section>
+</main>
+
+<dialog id="add-dialog" aria-labelledby="add-title">
+	<form>
+		<h1 id="add-title">Add a site</h1>
+		<p>On the site, open Settings &gt; WPBakery MCP, choose WP Hub and click Connect. Paste the code from there.</p>
+		<label>Code <textarea name="code" rows="4" required autofocus autocomplete="off" spellcheck="false"></textarea></label>
+		<p class="bad" role="alert" hidden></p>
+		<div class="buttons"><button type="button" value="cancel">Cancel</button><button class="main">Add</button></div>
+	</form>
+</dialog>
+<dialog id="rename-dialog" aria-labelledby="rename-title">
+	<form>
+		<h1 id="rename-title">Rename site</h1>
+		<label>Name <input name="name" required maxlength="60" autofocus autocomplete="off"></label>
+		<p class="quiet">This is the name you use when you tell an AI app which site to edit.</p>
+		<p class="bad" role="alert" hidden></p>
+		<div class="buttons"><button type="button" value="cancel">Cancel</button><button class="main">Rename</button></div>
+	</form>
+</dialog>
+<dialog id="remove-dialog" aria-labelledby="remove-title">
+	<form>
+		<h1 id="remove-title">Remove site?</h1>
+		<p>This deletes the login from this Mac. The site keeps its side of the connection until you click Disconnect there. <a id="remove-link" target="_blank" rel="noreferrer">Open that page</a></p>
+		<p class="bad" role="alert" hidden></p>
+		<div class="buttons"><button type="button" value="cancel" autofocus>Keep</button><button class="main">Remove</button></div>
+	</form>
+</dialog>
+<script src="page.js"></script>
+</body>
+</html>
