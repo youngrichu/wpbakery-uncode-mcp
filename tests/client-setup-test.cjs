@@ -32,4 +32,9 @@ for (const bad of ['http://example.com/', 'https://example.com:8443/', 'https://
 for (const good of ['https://example.com/wp-json/x', 'https://172.217.1.1/', 'https://example.com:443/']) {
 	assert.strictEqual(desktopProblem(good), '', good);
 }
+const plain = build('claude-code', { ...site, headers: {} });
+assert(plain.text.endsWith('rest_route=/mcp/wpbakery-uncode-mcp-server"') || !plain.text.includes('--header'), plain.text);
+assert(plain.intro.includes('/mcp'));
+const signIn = build('claude-desktop', { ...site, headers: {} }).text;
+assert(signIn.includes(site.endpoint) && signIn.includes('"Allow"') && !signIn.includes('API key'));
 console.log('client-setup-test: ok');

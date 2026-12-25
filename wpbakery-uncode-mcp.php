@@ -124,7 +124,9 @@ require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-connections.php';
 WPBakery_Uncode_MCP_Connections::register_hooks();
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in.php';
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in-apps.php';
+require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-sign-in-web.php';
 WPBakery_Uncode_MCP_Sign_In::register_hooks();
+WPBakery_Uncode_MCP_Sign_In_Web::register_hooks();
 require_once WPBAKERY_UNCODE_MCP_DIR . 'includes/class-change-log.php';
 WPBakery_Uncode_MCP_Change_Log::register_hooks();
 

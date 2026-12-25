@@ -202,6 +202,76 @@
 		} );
 	}
 
+	/* Browser sign-in */
+	const signIn = $( 'wumcp-sign-in' );
+	const signInSwitch = $( 'wumcp-sign-in-switch' );
+	const say = ( text ) => $( 'wumcp-sign-in-result' ).replaceChildren( el( 'div', { className: 'wpbakery-uncode-mcp-warning', textContent: text } ) );
+	document.querySelectorAll( '.wumcp-address' ).forEach( ( place ) => {
+		const app = place.dataset.app;
+		const problem = 'claude-desktop' === app ? window.wumcpSetup.desktopProblem( config.endpoint ) : '';
+		place.append( problem ? el( 'p', { textContent: problem } ) : setupBlock( app, {} ) );
+	} );
+
+	/** Asks the addresses an app needs, from outside WordPress. Returns what is wrong, or ''. */
+	async function signInProblem() {
+		const ask = async ( url, options = {} ) => {
+			const response = await fetch( url, { credentials: 'omit', cache: 'no-store', ...options } );
+			const text = await response.text();
+			let data = null;
+			try {
+				data = JSON.parse( text );
+			} catch {}
+			return { status: response.status, data, pointer: response.headers.get( 'WWW-Authenticate' ) || '' };
+		};
+		try {
+			const [ about, door, token, closed ] = await Promise.all( [
+				ask( config.signIn.about ),
+				ask( config.signIn.door ),
+				ask( config.signIn.token, { method: 'POST', body: new URLSearchParams( { grant_type: 'refresh_token', refresh_token: 'test' } ) } ),
+				ask( config.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer connection-test' }, body: '{"jsonrpc":"2.0","id":1,"method":"ping"}' } ),
+			] );
+			if ( [ about, door, token, closed ].some( ( { status, data } ) => 401 === status && ! data ) ) {
+				return 'This site asks for a second password before WordPress loads, usually a staging password. Browser sign-in cannot work with that. Use the Connect button instead.';
+			}
+			if ( about.data?.resource !== config.endpoint || ! door.data?.token_endpoint ) {
+				return 'The web server does not let WordPress answer addresses that start with /.well-known/. Ask the host to allow them.';
+			}
+			if ( 'invalid_grant' !== token.data?.error ) {
+				return 'Something in front of WordPress blocks the sign-in address, usually a firewall or security plugin. Allow addresses that start with /wumcp-sign-in/.';
+			}
+			if ( 401 !== closed.status || ! closed.pointer ) {
+				return 'The plugin\'s address does not answer as expected. Check that the WordPress MCP Adapter is active, then save Settings > Permalinks once.';
+			}
+			return closed.pointer.includes( 'invalid_token' ) ? '' : 'The login does not reach WordPress, because the web server removes it. Ask the host to let the "Authorization" header through.';
+		} catch {
+			return 'This browser could not reach the sign-in addresses. Open this page at the same address as the site itself, then try again.';
+		}
+	}
+
+	signInSwitch?.addEventListener( 'click', async () => {
+		const turnOn = '1' !== signIn.dataset.on;
+		const count = Number( signInSwitch.dataset.count );
+		if ( ! turnOn && count && ! signInSwitch.dataset.sure ) {
+			signInSwitch.dataset.sure = '1';
+			say( `This ends ${ 1 === count ? '1 sign-in' : count + ' sign-ins' }. Those people have to sign in again if you turn it back on. Click "Turn off" again to go ahead.` );
+			return;
+		}
+		signInSwitch.disabled = true;
+		try {
+			await post( 'wumcp_sign_in', { on: turnOn ? '1' : '0' } );
+			const problem = turnOn ? await signInProblem() : '';
+			if ( ! problem ) {
+				window.location.reload();
+				return;
+			}
+			await post( 'wumcp_sign_in', { on: '0' } );
+			say( 'Not turned on. ' + problem );
+		} catch ( error ) {
+			say( error.message );
+		}
+		signInSwitch.disabled = false;
+	} );
+
 	/* List */
 	function addRow( { user_id: userId, uuid, row } ) {
 		const remove = el( 'button', { type: 'button', className: 'button wumcp-disconnect', textContent: 'Disconnect' } );

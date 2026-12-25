@@ -8,11 +8,23 @@
 
 	const apps = {
 		'claude-code': ( { name, endpoint, headers } ) => ( {
-			intro: 'Run this in a terminal, inside the folder where you work on this site. Then start Claude Code there.',
+			intro: 'Run this in a terminal, inside the folder where you work on this site. Then start Claude Code there' +
+				( pairs( headers ).length ? '.' : ', type /mcp, choose this site, and log in.' ),
 			text: `claude mcp add --transport http ${ name } "${ endpoint }"` + pairs( headers ).map( ( [ key, value ] ) => ` --header "${ key }: ${ value }"` ).join( '' ),
 		} ),
 		'claude-desktop': ( { name, endpoint, headers } ) => {
 			const [ first, ...extra ] = pairs( headers );
+			if ( ! first ) {
+				return {
+					intro: 'Add this site as a custom connector in Claude.',
+					text: [
+						'1. In Claude, open the connectors page, click "+ Add", then "Add custom connector".',
+						`2. Name it ${ name } and enter this address:`,
+						`   ${ endpoint }`,
+						'3. Click "Add", then "Connect". Log in to WordPress in the window that opens, and click "Allow".',
+					].join( '\n' ),
+				};
+			}
 			const lines = [
 				'1. In Claude, open the connectors page, click "+ Add", then "Add custom connector".',
 				`2. Name it ${ name } and enter this address:`,

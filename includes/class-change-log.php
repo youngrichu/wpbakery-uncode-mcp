@@ -39,6 +39,11 @@ class WPBakery_Uncode_MCP_Change_Log {
 		);
 	}
 
+	/** For a browser sign-in, which WordPress knows nothing about. */
+	public static function set_connection( string $name ): void {
+		self::$connection = $name;
+	}
+
 	public static function table(): string {
 		return $GLOBALS['wpdb']->prefix . 'wumcp_changes';
 	}

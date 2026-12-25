@@ -42,10 +42,15 @@ class WPBakery_Uncode_MCP_Connections {
 			return;
 		}
 
-		$route = $GLOBALS['wp']->query_vars['rest_route'] ?? '';
-		if ( ! defined( 'REST_REQUEST' ) || ! REST_REQUEST || ! is_string( $route ) || self::ROUTE !== untrailingslashit( $route ) ) {
+		if ( ! self::on_our_route() ) {
 			$error->add( 'connection_limited', __( 'This login only works with the WPBakery + Uncode MCP address.', 'wpbakery-uncode-mcp' ), array( 'status' => 403 ) );
 		}
+	}
+
+	/** Whether WordPress is answering at the plugin's own address. */
+	public static function on_our_route(): bool {
+		$route = $GLOBALS['wp']->query_vars['rest_route'] ?? '';
+		return defined( 'REST_REQUEST' ) && REST_REQUEST && is_string( $route ) && self::ROUTE === untrailingslashit( $route );
 	}
 
 	/**
@@ -103,7 +108,7 @@ class WPBakery_Uncode_MCP_Connections {
 	/**
 	 * Connections of every user the current user may edit, newest first.
 	 *
-	 * @return array<int, array{user_id: int, user: string, uuid: string, name: string, created: int, last_used: int}>
+	 * @return array<int, array{user_id: int, user: string, uuid: string, name: string, created: int, last_used: int, kind: string}> kind is button or sign_in.
 	 */
 	public static function all(): array {
 		$list = array();
@@ -120,7 +125,13 @@ class WPBakery_Uncode_MCP_Connections {
 				'name'      => (string) $item['name'],
 				'created'   => (int) $item['created'],
 				'last_used' => (int) $item['last_used'],
+				'kind'      => 'button',
 			);
+		}
+		foreach ( WPBakery_Uncode_MCP_Sign_In::all() as $sign_in ) {
+			if ( current_user_can( 'edit_user', $sign_in['user_id'] ) ) {
+				$list[] = $sign_in;
+			}
 		}
 		usort( $list, static fn( $a, $b ) => $b['created'] <=> $a['created'] );
 		return $list;
@@ -130,6 +141,11 @@ class WPBakery_Uncode_MCP_Connections {
 	 * @return true|WP_Error
 	 */
 	public static function disconnect( int $user_id, string $uuid ) {
+		// People may always end their own browser sign-ins.
+		$allowed = get_current_user_id() === $user_id && $user_id || current_user_can( 'manage_options' ) && current_user_can( 'edit_user', $user_id );
+		if ( $allowed && WPBakery_Uncode_MCP_Sign_In::end( $user_id, $uuid ) ) {
+			return true;
+		}
 		if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_user', $user_id ) ) {
 			return new WP_Error( 'forbidden', __( 'You cannot remove this connection.', 'wpbakery-uncode-mcp' ) );
 		}
@@ -147,7 +163,7 @@ class WPBakery_Uncode_MCP_Connections {
 	 * @return int How many were deleted.
 	 */
 	public static function remove_all(): int {
-		$removed = 0;
+		$removed = WPBakery_Uncode_MCP_Sign_In::end_all();
 		foreach ( self::find() as $found ) {
 			$removed += true === WP_Application_Passwords::delete_application_password( $found[0], $found[1]['uuid'] ) ? 1 : 0;
 		}

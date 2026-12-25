@@ -23,7 +23,7 @@ $nonce = wp_create_nonce( 'wumcp_connections' );
 mcp_check( 'connect refuses a bad nonce', null === $post( 'wumcp_connect', array( '_ajax_nonce' => 'bad', 'name' => 'x' ) ) && array() === $C::all() );
 $made = $post( 'wumcp_connect', array( '_ajax_nonce' => $nonce, 'name' => "Sam's laptop" ) );
 mcp_check( 'connect returns a login once', true === ( $made['success'] ?? null ) && '' !== $made['data']['auth'], $made );
-mcp_check( 'connect returns the list row without the login', array( "Sam's laptop", 'admin' ) === array_slice( $made['data']['row'], 0, 2 ) && 4 === count( $made['data']['row'] ) && ! in_array( $made['data']['auth'], $made['data']['row'], true ), $made );
+mcp_check( 'connect returns the list row without the login', array( "Sam's laptop", 'admin' ) === array_slice( $made['data']['row'], 0, 2 ) && 5 === count( $made['data']['row'] ) && ! in_array( $made['data']['auth'], $made['data']['row'], true ), $made );
 
 $_GET = array();
 ob_start();
@@ -46,6 +46,50 @@ mcp_check( 'a subscriber can do neither', false === ( $a['success'] ?? null ) &&
 
 $gone = $post( 'wumcp_disconnect', array( '_ajax_nonce' => $nonce, 'user_id' => 1, 'uuid' => $item['uuid'] ) );
 mcp_check( 'disconnect removes it', true === ( $gone['success'] ?? null ) && array() === $C::all(), $gone );
+
+// Browser sign-in.
+$S      = 'WPBakery_Uncode_MCP_Sign_In';
+$links  = get_option( 'permalink_structure' );
+$was_on = $S::is_on();
+$draw   = static function () use ( $admin ): string {
+	ob_start();
+	$admin->render_page();
+	return (string) ob_get_clean();
+};
+$S::turn_off();
+update_option( 'permalink_structure', '' );
+$r = $post( 'wumcp_sign_in', array( '_ajax_nonce' => $nonce, 'on' => '1' ) );
+mcp_check( 'says why it cannot be on', false === $r['success'] && str_contains( $r['data']['message'], 'Permalinks' ) && ! str_contains( $draw(), 'id="wumcp-sign-in-switch"' ), $r );
+update_option( 'permalink_structure', '/%postname%/' );
+mcp_check( 'the switch refuses a bad nonce', null === $post( 'wumcp_sign_in', array( '_ajax_nonce' => 'bad', 'on' => '1' ) ) && ! $S::is_on() );
+$editor = wp_insert_user( array( 'user_login' => 'zc' . wp_rand(), 'user_pass' => 'x', 'role' => 'editor' ) );
+wp_set_current_user( $editor );
+$r = $post( 'wumcp_sign_in', array( '_ajax_nonce' => wp_create_nonce( 'wumcp_connections' ), 'on' => '1' ) );
+mcp_check( 'and an editor', false === $r['success'] && ! $S::is_on() );
+wp_set_current_user( 1 );
+mcp_check( 'an admin can switch it on', true === $post( 'wumcp_sign_in', array( '_ajax_nonce' => $nonce, 'on' => '1' ) )['success'] && $S::is_on() );
+$proof = str_repeat( 'x', 43 );
+$S::trade( $S::allow( $editor, array( 'id' => 'a', 'name' => 'Zed <app>' ), 'b', $S::encode( hash( 'sha256', $proof, true ) ) ), 'a', 'b', $proof );
+$page = $draw();
+mcp_check( 'the list shows how it was connected', str_contains( $page, '<td>Zed &lt;app&gt;</td>' ) && str_contains( $page, '<td>Browser sign-in</td>' ) && str_contains( $page, 'data-count="1"' ) );
+$profile = static function ( int $id ) use ( $admin ): string {
+	ob_start();
+	$admin->render_profile( get_userdata( $id ) );
+	return (string) ob_get_clean();
+};
+mcp_check( 'a profile shows only its own', str_contains( $profile( $editor ), 'Zed &lt;app&gt;' ) && '' === $profile( 1 ) );
+mcp_check( 'switching off ends them', true === $post( 'wumcp_sign_in', array( '_ajax_nonce' => $nonce, 'on' => '0' ) )['success'] && ! $S::is_on() );
+wp_delete_user( $editor );
+update_option( 'permalink_structure', $links );
+$was_on ? $S::turn_on() : null;
+
+// Tools tab.
+$_GET['tab'] = 'tools';
+$page        = $draw();
+$_GET        = array();
+rest_get_server();
+$missing = array_filter( array_keys( wp_get_abilities() ), static fn( $name ) => str_starts_with( $name, 'wpbakery-uncode-mcp/' ) && ! str_contains( $page, 'value="' . $name . '"' ) );
+mcp_check( 'every tool can be switched off', ! $missing, array_values( $missing ) );
 
 add_filter( 'wp_is_application_passwords_available', '__return_false', 99 );
 ob_start();

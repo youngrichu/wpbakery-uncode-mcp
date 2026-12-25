@@ -26,6 +26,9 @@ class WPBakery_Uncode_MCP_Admin {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'wp_ajax_wumcp_connect', array( $this, 'handle_connect' ) );
 		add_action( 'wp_ajax_wumcp_disconnect', array( $this, 'handle_disconnect' ) );
+		add_action( 'wp_ajax_wumcp_sign_in', array( $this, 'handle_sign_in' ) );
+		add_action( 'show_user_profile', array( $this, 'render_profile' ) );
+		add_action( 'admin_post_wumcp_end_sign_in', array( $this, 'handle_end_own' ) );
 	}
 
 	public function add_settings_page(): void {
@@ -83,6 +86,11 @@ class WPBakery_Uncode_MCP_Admin {
 					'apps'     => $this->apps(),
 					'settings' => admin_url( 'options-general.php?page=' . self::PAGE_SLUG ),
 					'siteName' => WPBakery_Uncode_MCP_Connections::site_name( home_url() ),
+					'signIn'   => array(
+						'about' => home_url( '/.well-known/oauth-protected-resource' ),
+						'door'  => home_url( '/.well-known/oauth-authorization-server' ),
+						'token' => home_url( WPBakery_Uncode_MCP_Sign_In_Web::PAGE . '/token' ),
+					),
 				)
 			) . ';',
 			'before'
@@ -162,6 +170,7 @@ class WPBakery_Uncode_MCP_Admin {
 				</div>
 
 				<?php $this->render_connect_panel( $endpoint, $has_server_basic_auth ); ?>
+				<?php $this->render_sign_in(); ?>
 				<?php $this->render_connections(); ?>
 				<?php $this->render_manual_setup( $endpoint ); ?>
 			<?php endif; ?>
@@ -208,6 +217,94 @@ class WPBakery_Uncode_MCP_Admin {
 			wp_send_json_error( array( 'message' => $done->get_error_message() ) );
 		}
 		wp_send_json_success();
+	}
+
+	/** Switch browser sign-in on or off. */
+	public function handle_sign_in(): void {
+		check_ajax_referer( 'wumcp_connections' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Only an administrator can change this.', 'wpbakery-uncode-mcp' ) ) );
+		}
+		if ( '1' !== ( $_POST['on'] ?? '' ) ) {
+			WPBakery_Uncode_MCP_Sign_In::turn_off();
+			wp_send_json_success();
+		}
+		$done = WPBakery_Uncode_MCP_Sign_In::turn_on();
+		if ( is_wp_error( $done ) ) {
+			wp_send_json_error( array( 'message' => $done->get_error_message() ) );
+		}
+		wp_send_json_success();
+	}
+
+	private function render_sign_in(): void {
+		$on     = WPBakery_Uncode_MCP_Sign_In::is_on();
+		$reason = WPBakery_Uncode_MCP_Sign_In::unavailable_reason();
+		$count  = count( WPBakery_Uncode_MCP_Sign_In::all() );
+		?>
+		<div class="card" id="wumcp-sign-in" data-on="<?php echo $on ? '1' : '0'; ?>">
+			<h2><?php esc_html_e( 'Browser sign-in', 'wpbakery-uncode-mcp' ); ?></h2>
+			<p><?php esc_html_e( 'Lets people connect an AI app with only the address of this site. They log in to WordPress and click Allow, so there is no password to copy. Anyone who can edit pages may do this, and the app can do only what their account can do.', 'wpbakery-uncode-mcp' ); ?></p>
+			<?php if ( '' !== $reason ) : ?>
+				<div class="wpbakery-uncode-mcp-warning"><?php echo esc_html( $reason ); ?></div>
+			<?php endif; ?>
+			<?php if ( $on ) : ?>
+				<p><strong><?php esc_html_e( 'Browser sign-in is on.', 'wpbakery-uncode-mcp' ); ?></strong></p>
+				<h3>Claude Code</h3>
+				<div class="wumcp-address" data-app="claude-code"></div>
+				<h3>Claude Desktop / web</h3>
+				<div class="wumcp-address" data-app="claude-desktop"></div>
+				<p class="description"><?php esc_html_e( 'Tested with Claude Code. Claude Desktop, web and phone follow the same rules but have not been tested yet. For other apps, use the Connect button above.', 'wpbakery-uncode-mcp' ); ?></p>
+			<?php endif; ?>
+			<?php if ( $on || '' === $reason ) : ?>
+				<p>
+					<button type="button" class="button" id="wumcp-sign-in-switch" data-count="<?php echo esc_attr( (string) $count ); ?>"><?php echo esc_html( $on ? __( 'Turn off', 'wpbakery-uncode-mcp' ) : __( 'Turn on', 'wpbakery-uncode-mcp' ) ); ?></button>
+				</p>
+			<?php endif; ?>
+			<div id="wumcp-sign-in-result" role="status"></div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Lets people see and end their own browser sign-ins, whatever their role.
+	 *
+	 * @param WP_User $user Person whose profile this is.
+	 */
+	public function render_profile( $user ): void {
+		$own = array_filter( WPBakery_Uncode_MCP_Sign_In::all(), static fn( $sign_in ) => $sign_in['user_id'] === (int) $user->ID );
+		if ( ! $own ) {
+			return;
+		}
+		?>
+		<h2 id="wumcp-sign-ins"><?php esc_html_e( 'AI apps', 'wpbakery-uncode-mcp' ); ?></h2>
+		<p><?php esc_html_e( 'These apps can edit this site as you, because you clicked Allow.', 'wpbakery-uncode-mcp' ); ?></p>
+		<table class="widefat striped" style="max-width:700px">
+			<thead><tr>
+				<th scope="col"><?php esc_html_e( 'Name', 'wpbakery-uncode-mcp' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Created', 'wpbakery-uncode-mcp' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Last used', 'wpbakery-uncode-mcp' ); ?></th>
+				<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'wpbakery-uncode-mcp' ); ?></span></th>
+			</tr></thead>
+			<tbody>
+				<?php foreach ( $own as $sign_in ) : ?>
+					<tr>
+						<td><?php echo esc_html( $sign_in['name'] ); ?></td>
+						<td><?php echo esc_html( wp_date( get_option( 'date_format' ), $sign_in['created'] ) ); ?></td>
+						<td><?php echo esc_html( wp_date( get_option( 'date_format' ), $sign_in['last_used'] ) ); ?></td>
+						<td><a class="button" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wumcp_end_sign_in&uuid=' . $sign_in['uuid'] ), 'wumcp_end_' . $sign_in['uuid'] ) ); ?>"><?php esc_html_e( 'Disconnect', 'wpbakery-uncode-mcp' ); ?></a></td>
+					</tr>
+				<?php endforeach; ?>
+			</tbody>
+		</table>
+		<?php
+	}
+
+	public function handle_end_own(): void {
+		$uuid = sanitize_text_field( wp_unslash( $_GET['uuid'] ?? '' ) );
+		check_admin_referer( 'wumcp_end_' . $uuid );
+		WPBakery_Uncode_MCP_Sign_In::end( get_current_user_id(), $uuid );
+		wp_safe_redirect( admin_url( 'profile.php#wumcp-sign-ins' ) );
+		exit;
 	}
 
 	private function render_connect_panel( string $endpoint, bool $has_server_auth ): void {
@@ -377,6 +474,7 @@ class WPBakery_Uncode_MCP_Admin {
 				<thead><tr>
 					<th scope="col"><?php esc_html_e( 'Name', 'wpbakery-uncode-mcp' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Works as', 'wpbakery-uncode-mcp' ); ?></th>
+					<th scope="col"><?php esc_html_e( 'Connected with', 'wpbakery-uncode-mcp' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Created', 'wpbakery-uncode-mcp' ); ?></th>
 					<th scope="col"><?php esc_html_e( 'Last used', 'wpbakery-uncode-mcp' ); ?></th>
 					<th scope="col"><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'wpbakery-uncode-mcp' ); ?></span></th>
@@ -400,7 +498,8 @@ class WPBakery_Uncode_MCP_Admin {
 	 */
 	private function connection_cells( array $connection ): array {
 		$date = static fn( int $time ): string => $time ? wp_date( get_option( 'date_format' ), $time ) : __( 'Never', 'wpbakery-uncode-mcp' );
-		return array( $connection['name'], $connection['user'], $date( $connection['created'] ), $date( $connection['last_used'] ) );
+		$how  = 'sign_in' === $connection['kind'] ? __( 'Browser sign-in', 'wpbakery-uncode-mcp' ) : __( 'Connect button', 'wpbakery-uncode-mcp' );
+		return array( $connection['name'], $connection['user'], $how, $date( $connection['created'] ), $date( $connection['last_used'] ) );
 	}
 
 	private function connection_row( array $connection ): string {
@@ -473,6 +572,22 @@ class WPBakery_Uncode_MCP_Admin {
 				'wpbakery-uncode-mcp/remove-shortcode',
 				'wpbakery-uncode-mcp/list-shortcodes',
 				'wpbakery-uncode-mcp/compose-hero-section',
+			),
+			'Building Pages' => array(
+				'wpbakery-uncode-mcp/find-pages',
+				'wpbakery-uncode-mcp/copy-page',
+				'wpbakery-uncode-mcp/find-sections',
+				'wpbakery-uncode-mcp/insert-section',
+				'wpbakery-uncode-mcp/find-media',
+				'wpbakery-uncode-mcp/add-media',
+				'wpbakery-uncode-mcp/set-featured-image',
+			),
+			'Menus & Page Layout' => array(
+				'wpbakery-uncode-mcp/get-menus',
+				'wpbakery-uncode-mcp/update-menu',
+				'wpbakery-uncode-mcp/set-menu-location',
+				'wpbakery-uncode-mcp/undo-menu-change',
+				'wpbakery-uncode-mcp/set-page-layout',
 			),
 			'WPBakery API & Debug' => array(
 				'wpbakery-uncode-mcp/get-wpbakery-inner-api-status',

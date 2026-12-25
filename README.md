@@ -168,6 +168,18 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `wpbakery-uncode-mcp/restore-theme-options-snapshot`
 - `wpbakery-uncode-mcp/compose-hero-section`
 
+## Browser sign-in
+
+People can connect an AI app with only the address of the site: they log in to WordPress and click Allow. It is off until an administrator turns it on under Settings > WPBakery MCP.
+
+- Anyone who can edit pages may sign in. The app can do only what that account can do, and this is checked on every request.
+- Needs HTTPS and permalinks other than Plain. The web server must let WordPress answer `/.well-known/` and pass on the `Authorization` header. Turning it on checks this.
+- A sign-in ends when it is disconnected, unused for 90 days, or when the person's password changes. Turning browser sign-in off, or deactivating the plugin, ends all of them.
+- Sign-ins are listed under Connections, and on each person's own profile page.
+- It follows the MCP authorization rules of 2026-07-28 (OAuth 2.1 with PKCE, client ID metadata documents, and dynamic registration for older apps). Only hashes of tokens are stored.
+- Tested with Claude Code. Claude Desktop, web and phone have not been tested yet, and neither have other apps.
+- It does not work on a site behind a staging password. Use the Connect button there.
+
 ## Building pages
 
 - `find-pages` and `copy-page` cover pages, posts, portfolio items and Content Blocks. A copy is a separate draft.
