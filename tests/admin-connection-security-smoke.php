@@ -126,6 +126,18 @@ if ( ! function_exists( 'checked' ) ) {
 	}
 }
 
+class WPBakery_Uncode_MCP_Sign_In {
+	public static function is_on(): bool {
+		return false;
+	}
+	public static function unavailable_reason(): string {
+		return '';
+	}
+	public static function all(): array {
+		return array();
+	}
+}
+
 class WPBakery_Uncode_MCP_Connections {
 	const ROUTE = '/mcp/wpbakery-uncode-mcp-server';
 	public static function unavailable_reason(): string {

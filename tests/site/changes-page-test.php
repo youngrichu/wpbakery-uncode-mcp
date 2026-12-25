@@ -47,7 +47,7 @@ $render = static function ( int $paged = 1 ) use ( $admin ): string {
 };
 $page = $render();
 mcp_check( 'the tab shows entries as text', str_contains( $page, 'Gone &lt;b&gt;page' ) && str_contains( $page, '&lt;script&gt;alert(1)' ) && ! str_contains( $page, '<script>alert' ) );
-mcp_check( 'the tab links to a page that exists', str_contains( $page, 'page_id=' . $here ) && ! str_contains( $page, 'page_id=' . $gone . '"' ) );
+mcp_check( 'the tab links to a page that exists', str_contains( $page, 'href="' . esc_url( get_permalink( $here ) ) . '"' ) && ! str_contains( $page, 'page_id=' . $gone . '"' ) );
 
 for ( $i = 0; $i < 60; $i++ ) {
 	$add( 0, "bulk-$i-end" );
