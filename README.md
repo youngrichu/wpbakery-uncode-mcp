@@ -107,6 +107,13 @@ Apps that can only start a local program can use the included proxy:
 A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`, `list-shortcodes`, `update-page-content`, `get-wpbakery-inner-api-status`, `update-wpbakery-element-param`, `set-wpbakery-element-visibility`, and `set-wpbakery-output-debug` off until they are enabled on the Tools tab.
 
 - `wpbakery-uncode-mcp/create-page`
+- `wpbakery-uncode-mcp/find-pages`
+- `wpbakery-uncode-mcp/copy-page`
+- `wpbakery-uncode-mcp/find-sections`
+- `wpbakery-uncode-mcp/insert-section`
+- `wpbakery-uncode-mcp/find-media`
+- `wpbakery-uncode-mcp/add-media`
+- `wpbakery-uncode-mcp/set-featured-image`
 - `wpbakery-uncode-mcp/get-page`
 - `wpbakery-uncode-mcp/publish-page`
 - `wpbakery-uncode-mcp/discard-page-changes`
@@ -155,6 +162,14 @@ A fresh install leaves `build-shortcode`, `insert-shortcode`, `remove-shortcode`
 - `wpbakery-uncode-mcp/list-theme-options-snapshots`
 - `wpbakery-uncode-mcp/restore-theme-options-snapshot`
 - `wpbakery-uncode-mcp/compose-hero-section`
+
+## Building pages
+
+- `find-pages` and `copy-page` cover pages, posts, portfolio items and Content Blocks. A copy is a separate draft.
+- `find-sections` lists templates saved in WPBakery and, when the Uncode Wireframes plugin is active, its Wireframes. Wireframes carry image, menu and form numbers from Uncode's own site. `insert-section` removes them and lists what has to be set.
+- `add-media` takes JPG, PNG, GIF, WebP, AVIF and SVG from a web address, or through WP Hub from a file on your Mac. Scripts, links and outside files are removed from SVGs. An image is public as soon as it is added.
+- `publish-page` first lists leftover sample text, sample or missing images and links to `#`, and publishes only after you say so. On a live page it lists only what is new.
+- There are no tools for deleting pages or images. Do that in WordPress.
 
 ## Drafts, publishing and undo
 

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DIR } from './store.mjs';
 
-const FILES = [ 'hub.mjs', 'store.mjs', 'remote.mjs', 'mcp.mjs', 'page.mjs', 'page.html', 'page.js', 'tools.json' ];
+const FILES = [ 'hub.mjs', 'store.mjs', 'remote.mjs', 'image.mjs', 'mcp.mjs', 'page.mjs', 'page.html', 'page.js', 'tools.json' ];
 const [ , , command ] = process.argv;
 
 if ( 'install' === command ) {

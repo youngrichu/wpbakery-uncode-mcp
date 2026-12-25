@@ -122,7 +122,7 @@ class WPBakery_Uncode_MCP_Content_Tree {
 			}
 			$nodes = $this->assign_paths( $next['nodes'] );
 		}
-		$dup = $this->first_duplicate_el_id( $nodes );
+		$dup = $this->first_new_duplicate( $parsed['nodes'], $nodes );
 		if ( null !== $dup ) {
 			return $this->fail( 'duplicate_el_id', 'Duplicate el_id: ' . $dup );
 		}
@@ -710,26 +710,27 @@ class WPBakery_Uncode_MCP_Content_Tree {
 		return $found;
 	}
 
-	private function first_duplicate_el_id( array $nodes ): ?string {
-		$seen = array();
-		$dups = array();
-		$this->find_duplicate_ids( $nodes, $seen, $dups );
-		return $dups[0] ?? null;
+	/** An el_id that is there more often than before. Ones a page already had twice are left alone. */
+	private function first_new_duplicate( array $before, array $after ): ?string {
+		$old = array();
+		$new = array();
+		$this->count_el_ids( $before, $old );
+		$this->count_el_ids( $after, $new );
+		foreach ( $new as $id => $count ) {
+			if ( $count > max( 1, $old[ $id ] ?? 0 ) ) {
+				return (string) $id;
+			}
+		}
+		return null;
 	}
 
-	private function find_duplicate_ids( array $nodes, array &$seen, array &$dups ): void {
+	private function count_el_ids( array $nodes, array &$counts ): void {
 		foreach ( $nodes as $node ) {
-			if ( self::TEXT_TAG === ( $node['tag'] ?? '' ) ) {
-				continue;
-			}
-			$id = (string) ( $node['el_id'] ?? $node['attrs']['el_id'] ?? '' );
+			$id = (string) ( $node['attrs']['el_id'] ?? '' );
 			if ( '' !== $id ) {
-				if ( isset( $seen[ $id ] ) ) {
-					$dups[] = $id;
-				}
-				$seen[ $id ] = true;
+				$counts[ $id ] = ( $counts[ $id ] ?? 0 ) + 1;
 			}
-			$this->find_duplicate_ids( $node['children'] ?? array(), $seen, $dups );
+			$this->count_el_ids( $node['children'] ?? array(), $counts );
 		}
 	}
 

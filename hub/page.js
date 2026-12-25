@@ -17,7 +17,7 @@
 	};
 	const link = ( href, text ) => ( href ? el( 'a', { href, target: '_blank', rel: 'noreferrer', textContent: text } ) : text );
 	const when = ( time ) => ( time ? new Date( time ).toLocaleString( undefined, { dateStyle: 'medium', timeStyle: 'short' } ) : '' );
-	const RESULTS = { draft: 'Draft', waiting: 'Waiting to be published', published: 'Published', discarded: 'Discarded', undone: 'Undone', live: 'Live', restored: 'Restored' };
+	const RESULTS = { draft: 'Draft', waiting: 'Waiting to be published', published: 'Published', discarded: 'Discarded', undone: 'Undone', live: 'Live', restored: 'Restored', added: 'Added' };
 
 	let sites = [], round = 0;
 	const checks = new Map();

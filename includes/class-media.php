@@ -48,7 +48,7 @@ class WPBakery_Uncode_MCP_Media {
 			'width'    => (int) ( $details['width'] ?? 0 ),
 			'height'   => (int) ( $details['height'] ?? 0 ),
 			'url'      => (string) wp_get_attachment_url( $id ),
-			'preview'  => (string) wp_get_attachment_image_url( $id, 'medium' ),
+			'preview'  => (string) ( wp_get_attachment_image_url( $id, 'medium' ) ?: wp_get_attachment_url( $id ) ),
 			'sample'   => in_array( $id, WPBakery_Uncode_MCP_Sections::imported()['image'], true ),
 		);
 	}

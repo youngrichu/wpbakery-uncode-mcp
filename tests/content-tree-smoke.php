@@ -204,9 +204,11 @@ assert( false === $failed_later['ok'] );
 assert( 'unknown_path' === $failed_later['code'] );
 assert( false === array_key_exists( 'content', $failed_later ) );
 
+// WPBakery's own duplicate button can leave these. The page stays editable, but not by that id.
 $dup = $tree->apply( '[vc_row el_id="x"][/vc_row][vc_row el_id="x"][/vc_row]', array() );
+assert( true === $dup['ok'] );
+$dup = $tree->apply( '[vc_row el_id="x"][/vc_row][vc_row el_id="x"][/vc_row]', array( array( 'op' => 'delete', 'el_id' => 'x' ) ) );
 assert( false === $dup['ok'] );
-assert( 'duplicate_el_id' === $dup['code'] );
 
 $ids = $tree->apply(
 	'[vc_row el_id="keep-me"][vc_column][/vc_column][/vc_row]',
@@ -391,6 +393,11 @@ $edited = $tree->apply( $page, array( array( 'op' => 'set_attrs', 'path' => '0/0
 assert( $edited['ok'] && str_replace( 'media="5"', 'media="9"', $page ) === $edited['content'] );
 $filled = $tree->apply( '[vc_button link="x"]', array( array( 'op' => 'set_content', 'path' => '0', 'content' => 'Go' ) ) );
 assert( $filled['ok'] && '[vc_button link="x"]Go[/vc_button]' === $filled['content'] );
+$twice = '[vc_row][vc_column][vc_gallery el_id="g"][vc_gallery el_id="g"][/vc_column][/vc_row]';
+$kept  = $tree->apply( $twice, array( array( 'op' => 'set_attrs', 'path' => '0/0/0', 'attrs' => array( 'a' => '1' ) ) ) );
+assert( $kept['ok'] );
+$third = $tree->apply( $twice, array( array( 'op' => 'insert', 'parent_path' => '0/0', 'index' => 0, 'shortcode' => '[vc_gallery el_id="g"]' ) ) );
+assert( 'duplicate_el_id' === ( $third['code'] ?? '' ) );
 $many  = '[vc_row][vc_column]' . str_repeat( '[vc_icon a="1"]', 3000 ) . '[vc_icon][/vc_icon][/vc_column][/vc_row]';
 $start = microtime( true );
 assert( $many === $tree->serialize( $tree->parse( $many )['nodes'] ) );

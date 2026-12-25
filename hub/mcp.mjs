@@ -3,6 +3,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
+import { readImage } from './image.mjs';
 import { callTool, checkAll, closeSessions } from './remote.mjs';
 import { findSite, listSites } from './store.mjs';
 
@@ -20,7 +21,17 @@ const listSitesTool = {
 	annotations: { title: 'List Sites', readOnlyHint: true, destructiveHint: false, idempotentHint: true },
 };
 
-const tools = own.tools.map( ( tool ) => ( {
+/** The plugin takes a file's contents. Here the AI names a file on this Mac, and the hub reads it. */
+function withFile( tool ) {
+	if ( 'add-media' !== tool.name ) {
+		return tool;
+	}
+	const { name, data, ...properties } = tool.inputSchema.properties;
+	const file = { type: 'string', description: 'Instead of url: full path of an image on this Mac. Only a file the user named.' };
+	return { ...tool, inputSchema: { ...tool.inputSchema, properties: { file, ...properties } } };
+}
+
+const tools = own.tools.map( withFile ).map( ( tool ) => ( {
 	...tool,
 	inputSchema: {
 		type: 'object',
@@ -53,11 +64,19 @@ async function run( name, { site: wanted, ...args } = {} ) {
 		return answer( `${ wanted ? 'There is no site with that name' : 'Name the site' }. Nothing was done. Sites: ${ sites.map( ( one ) => one.name ).join( ', ' ) }`, true );
 	}
 	const from = `Site: ${ site.name } (${ new URL( site.url ).host })\n\n`;
+	let hint = '';
 	try {
+		if ( 'add-media' === name ) {
+			const { file, name: ignored, data, ...rest } = args;
+			args = file ? { ...rest, ...await readImage( file ) } : rest;
+			const megabytes = ( args.data?.length ?? 0 ) * 0.75 / 1024 / 1024;
+			// A server drops a request that is too big without saying so.
+			hint = megabytes > 1 ? ` The image is ${ megabytes.toFixed( 1 ) } MB, which may be more than this site accepts. A smaller one may work.` : '';
+		}
 		const { text, isError } = await callTool( site, name, args );
-		return answer( from + text, isError );
+		return answer( from + text + ( isError ? hint : '' ), isError );
 	} catch ( error ) {
-		return answer( from + error.message, true );
+		return answer( from + error.message + hint, true );
 	}
 }
 

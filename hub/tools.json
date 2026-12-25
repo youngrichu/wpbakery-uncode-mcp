@@ -1,6 +1,42 @@
 {
-    "instructions": "Edits pages and theme settings on a live WordPress site built with WPBakery and Uncode. Before changing theme settings, theme CSS or theme JS, warn the user that the change shows on the whole live site at once, say what will change, and get a yes. Before publishing, share the preview link and get a yes. Afterwards, say how to reverse it: undo-last-publish for a page, restore-last-snapshot for theme settings. Page edits need no warning: they stay in a draft or a waiting copy until published.",
+    "instructions": "Edits pages and theme settings on a live WordPress site built with WPBakery and Uncode. Before changing theme settings, theme CSS or theme JS, warn the user that the change shows on the whole live site at once, say what will change, and get a yes. Before publishing, share the preview link and get a yes. Afterwards, say how to reverse it: undo-last-publish for a page, restore-last-snapshot for theme settings. Page edits need no warning: they stay in a draft or a waiting copy until published. For a new page, first look for a similar page to copy (find-pages, copy-page) or a saved template, then for an Uncode Wireframe (find-sections), and build a section from nothing last. Replace all sample text and images; if the user gave no text, ask, or suggest some and say so. If publish-page lists leftovers, show them to the user and ask. Add a file or image only when the user named it, because it is public at once.",
     "tools": [
+        {
+            "name": "add-media",
+            "title": "Add Image",
+            "description": "Use to add a JPG, PNG, GIF, WebP, AVIF or SVG image to the media library. It gets a public address at once, even if no page uses it, so only add an image the user named or gave. Code inside an SVG is removed.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "Web address of the image."
+                    },
+                    "name": {
+                        "type": "string",
+                        "description": "File name, together with data."
+                    },
+                    "data": {
+                        "type": "string",
+                        "description": "The file as base64, instead of url."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Title in the media library."
+                    },
+                    "alt": {
+                        "type": "string",
+                        "description": "What the image shows, for people who cannot see it."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Add Image",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
         {
             "name": "apply-content-ops",
             "title": "Apply Content Operations",
@@ -126,9 +162,36 @@
             }
         },
         {
+            "name": "copy-page",
+            "title": "Copy Page",
+            "description": "Use to start a new page from an existing one. Makes a separate draft with the same content, settings, featured image and categories.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer",
+                        "description": "The page, from find-pages."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Title of the new page."
+                    }
+                },
+                "required": [
+                    "post_id"
+                ]
+            },
+            "annotations": {
+                "title": "Copy Page",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
             "name": "create-page",
             "title": "Create WPBakery Page",
-            "description": "Use when creating a page or post before adding WPBakery content.",
+            "description": "Use when creating a page, post, portfolio item or Content Block from nothing. To base it on an existing one, use copy-page.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -146,8 +209,11 @@
                         "type": "string",
                         "enum": [
                             "page",
-                            "post"
-                        ]
+                            "post",
+                            "portfolio",
+                            "uncodeblock"
+                        ],
+                        "description": "uncodeblock is an Uncode Content Block, used for headers, footers and repeated parts."
                     },
                     "template": {
                         "type": "string"
@@ -231,6 +297,120 @@
             },
             "annotations": {
                 "title": "Export Theme Options Diff",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "find-media",
+            "title": "Find Images",
+            "description": "Use to find images in the media library by title, file name or alt text. Newest first. Images marked sample are Uncode placeholders.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "search": {
+                        "type": "string",
+                        "description": "Words to look for."
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "At most 100. Default 20."
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "description": "How many to skip, to see more."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Find Images",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "find-pages",
+            "title": "Find Pages",
+            "description": "Use to find a page, post, portfolio item or Content Block by name or address, or to list them. Newest change first.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "search": {
+                        "type": "string",
+                        "description": "Words from the title, or the address."
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "page",
+                            "post",
+                            "portfolio",
+                            "uncodeblock"
+                        ]
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "publish",
+                            "draft",
+                            "pending",
+                            "private",
+                            "future"
+                        ]
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "At most 100. Default 20."
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "description": "How many to skip, to see more."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Find Pages",
+                "readOnlyHint": true,
+                "destructiveHint": false,
+                "idempotentHint": true
+            }
+        },
+        {
+            "name": "find-sections",
+            "title": "Find Sections",
+            "description": "Use to find a ready-made section: templates saved on this site, and Uncode Wireframes such as headers, pricing tables or footers. Without search or group it lists the groups.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "search": {
+                        "type": "string",
+                        "description": "Words from the name or group."
+                    },
+                    "group": {
+                        "type": "string",
+                        "description": "Exact group name."
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "saved",
+                            "wireframe"
+                        ]
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "At most 100. Default 20."
+                    },
+                    "offset": {
+                        "type": "integer",
+                        "description": "How many to skip, to see more."
+                    }
+                }
+            },
+            "annotations": {
+                "title": "Find Sections",
                 "readOnlyHint": true,
                 "destructiveHint": false,
                 "idempotentHint": true
@@ -396,6 +576,46 @@
             }
         },
         {
+            "name": "insert-section",
+            "title": "Insert Section",
+            "description": "Use to put a ready-made section into a page. It comes with sample text and images, which must then be replaced with apply-content-ops.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer",
+                        "description": "The page, from find-pages."
+                    },
+                    "section_id": {
+                        "type": "string",
+                        "description": "From find-sections."
+                    },
+                    "index": {
+                        "type": "integer",
+                        "description": "Position among the rows, 0 for the top. Left out: the end of the page."
+                    },
+                    "parent_path": {
+                        "type": "string",
+                        "description": "Only to put it inside another element."
+                    },
+                    "parent_el_id": {
+                        "type": "string",
+                        "description": "Same, by the element id."
+                    }
+                },
+                "required": [
+                    "post_id",
+                    "section_id"
+                ]
+            },
+            "annotations": {
+                "title": "Insert Section",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": false
+            }
+        },
+        {
             "name": "list-changes",
             "title": "List Changes",
             "description": "Use when the user asks what AI apps changed on this site, when, or from which connection. Newest first, across all connections, not only this one. Does not include edits people made in wp-admin.",
@@ -492,12 +712,16 @@
         {
             "name": "publish-page",
             "title": "Publish Page",
-            "description": "Makes a draft, or the waiting changes to a live page, visible to visitors. First share the preview link and get a yes from the user.",
+            "description": "Makes a draft, or the waiting changes to a live page, visible to visitors. First share the preview link and get a yes from the user. If sample text, sample images or dead links are left, it lists them and publishes nothing.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "post_id": {
                         "type": "integer"
+                    },
+                    "publish_anyway": {
+                        "type": "boolean",
+                        "description": "Only after the user saw the listed leftovers and said to publish as it is."
                     }
                 },
                 "required": [
@@ -553,6 +777,34 @@
                 "readOnlyHint": false,
                 "destructiveHint": true,
                 "idempotentHint": false
+            }
+        },
+        {
+            "name": "set-featured-image",
+            "title": "Set Featured Image",
+            "description": "Use to set the featured image of a page, or to clear it with media_id 0.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "post_id": {
+                        "type": "integer",
+                        "description": "The page, from find-pages."
+                    },
+                    "media_id": {
+                        "type": "integer",
+                        "description": "From find-media or add-media."
+                    }
+                },
+                "required": [
+                    "post_id",
+                    "media_id"
+                ]
+            },
+            "annotations": {
+                "title": "Set Featured Image",
+                "readOnlyHint": false,
+                "destructiveHint": false,
+                "idempotentHint": true
             }
         },
         {

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import test, { after } from 'node:test';
 import { fakeSite } from './fake-site.mjs';
-import { basic, code, store } from './helpers.mjs';
+import { basic, code, dir, store } from './helpers.mjs';
 
 // The real program, started the way an AI app starts it.
 const child = spawn( process.execPath, [ new URL( '../../hub/hub.mjs', import.meta.url ).pathname ], { stdio: [ 'pipe', 'pipe', 'inherit' ] } );
@@ -36,7 +38,8 @@ test( 'introduces itself', async () => {
 
 test( 'every site tool requires a site, and names stay short', async () => {
 	const { tools } = ( await rpc( 'tools/list', {} ) ).result;
-	assert.equal( tools.length, 26 );
+	assert.equal( tools.length, 33 );
+	assert.deepEqual( Object.keys( tools.find( ( tool ) => 'add-media' === tool.name ).inputSchema.properties ), [ 'site', 'file', 'url', 'title', 'alt' ] );
 	for ( const tool of tools ) {
 		assert( ( 'mcp__wp-hub__' + tool.name ).length <= 64 );
 		if ( 'list-sites' !== tool.name ) {
@@ -80,6 +83,22 @@ test( 'sites added while running work at once, and a call needs a known site', a
 	assert( ! JSON.stringify( list ).includes( 'Basic' ) );
 	assert.match( ( await call( 'build-shortcode', { site: 'one' } ) ).text, /no tool/i );
 	assert.match( ( await call( 'create-page', { site: 'one', title: 'x' } ) ).text, /^Site: one[^]*switched off/ );
+} );
+
+test( 'sends an image, not where it was, and nothing else', async () => {
+	const fake = await fakeSite( { tools: { 'add-media': ( args ) => ( { args } ) } } );
+	await store.addSite( code( { name: 'pics', endpoint: fake.url, headers: { Authorization: basic( 'pics' ) } } ) );
+	const gif = join( dir, 'logo.gif' ), text = join( dir, 'secret.gif' );
+	writeFileSync( gif, 'GIF89a' );
+	writeFileSync( text, 'password' );
+	const refused = await call( 'add-media', { site: 'pics', file: text } );
+	assert( refused.isError );
+	assert.match( refused.text, /Nothing was sent/ );
+	assert.equal( fake.seen.length, 0 );
+	await call( 'add-media', { site: 'pics', file: gif, alt: 'Logo' } );
+	assert.deepEqual( fake.seen.at( -1 ).args, { alt: 'Logo', name: 'logo.gif', data: Buffer.from( 'GIF89a' ).toString( 'base64' ) } );
+	await call( 'add-media', { site: 'pics', name: 'x', data: 'eA==', url: 'https://a.test/a.png' } );
+	assert.deepEqual( fake.seen.at( -1 ).args, { url: 'https://a.test/a.png' } );
 } );
 
 test( 'survives a broken line, and ends its sessions and itself with the app', async () => {

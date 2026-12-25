@@ -4,7 +4,8 @@
 import { loginFor, requireSafeAddress, webLink } from './store.mjs';
 
 const PREFIX = 'wpbakery-uncode-mcp-';
-const NEEDS = '0.6.0';
+const NEEDS = '0.6.0'; // To be connected at all.
+const HAS_ALL = '0.7.0'; // To have every tool the hub offers.
 const SESSION_NOT_FOUND = -32005;
 const TOOL_NOT_FOUND = -32003;
 
@@ -134,8 +135,8 @@ export async function callTool( site, tool, args, ms = 120000 ) {
 			continue;
 		}
 		if ( TOOL_NOT_FOUND === code ) {
-			throw new SiteError( 'ok', older( session.version, NEEDS )
-				? `This site has version ${ session.version || 'unknown' } of the plugin, which may not have ${ tool }. Update it to ${ NEEDS }.`
+			throw new SiteError( 'ok', older( session.version, HAS_ALL )
+				? `This site has version ${ session.version || 'unknown' } of the plugin, which may not have ${ tool }. Update it to ${ HAS_ALL }.`
 				: `${ tool } is switched off on this site. It can be switched on under Settings > WPBakery MCP > Tools.` );
 		}
 		if ( reply.data?.error?.message ) {
@@ -179,6 +180,9 @@ async function look( site, ms, outcome ) {
 	outcome.version = ( await opening ).version;
 	if ( older( outcome.version, NEEDS ) ) {
 		throw new SiteError( 'update', `The site has version ${ outcome.version || 'unknown' }. Update MCP Tools for WPBakery + Uncode there.` );
+	}
+	if ( older( outcome.version, HAS_ALL ) ) {
+		outcome.fix = `Works, but newer tools are missing. Update MCP Tools for WPBakery + Uncode to ${ HAS_ALL } there.`;
 	}
 	let answer;
 	try {

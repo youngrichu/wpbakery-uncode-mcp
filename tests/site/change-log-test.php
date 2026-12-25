@@ -100,4 +100,25 @@ for ( $i = 0; $i < 505; $i++ ) {
 mcp_check( 'keeps the newest 500', 500 === $L::count() && '504' === $last()['details']['changes'][0]['new']['text'], $L::count() );
 
 $wpdb->query( "DELETE FROM $table WHERE id > $first" );
+// Building pages.
+$copied = $run( 'copy-page', array( 'post_id' => $id, 'title' => 'Second' ) );
+$GLOBALS['mcp_test_posts'][] = $copied['post_id'];
+mcp_check( 'a copy says what it came from', 'Page "Second": copied from "Log "test""' === $last()['summary'] && 'draft' === $last()['result'], $last() );
+$templates = get_option( 'wpb_js_templates' );
+update_option( 'wpb_js_templates', array( 'a_1' => array( 'name' => 'Prices', 'template' => '[vc_row][vc_column]x[/vc_column][/vc_row]' ) ) );
+$run( 'insert-section', array( 'post_id' => $copied['post_id'], 'section_id' => 'saved:a_1' ) );
+mcp_check( 'a section by name', 'Page "Second": section "Prices" added' === $last()['summary'], $last() );
+false === $templates ? delete_option( 'wpb_js_templates' ) : update_option( 'wpb_js_templates', $templates );
+$image = $run( 'add-media', array( 'name' => 'log-shape.gif', 'data' => 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' ) );
+mcp_check( 'an image by file name', ! is_wp_error( $image ) && 1 === preg_match( '/^Image "log-shape[\w-]*\.gif"$/', $last()['summary'] ) && 'added' === $last()['result'] && $image['url'] === $last()['url'], $last() );
+$run( 'set-featured-image', array( 'post_id' => $copied['post_id'], 'media_id' => $image['media_id'] ) );
+mcp_check( 'the featured image', $has( $last()['summary'], 'Featured image (empty) → log-shape' ), $last() );
+$before = $count();
+foreach ( array( 'find-pages', 'find-sections', 'find-media' ) as $tool ) {
+	mcp_check( "$tool runs without input", ! is_wp_error( $run( $tool, array() ) ) );
+}
+mcp_check( 'looking is not a change', $before === $count() );
+wp_delete_attachment( $image['media_id'], true );
+mcp_check( 'a deleted image has no link', '' === WPBakery_Uncode_MCP_Change_Log::entries( array( 'post_id' => $image['media_id'] ) )[0]['url'] );
+
 mcp_finish( 'change-log-test' );
