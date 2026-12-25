@@ -69,7 +69,12 @@ class WPBakery_Uncode_MCP_Change_Log {
 			KEY post_id (post_id)
 			) $charset;"
 		);
-		update_option( self::VERSION_OPTION, self::VERSION );
+		$quiet = $GLOBALS['wpdb']->suppress_errors();
+		$ready = null !== $GLOBALS['wpdb']->get_var( "SELECT COUNT(*) FROM $table" ); // phpcs:ignore WordPress.DB
+		$GLOBALS['wpdb']->suppress_errors( $quiet );
+		if ( $ready ) {
+			update_option( self::VERSION_OPTION, self::VERSION );
+		}
 	}
 
 	/**
@@ -148,7 +153,7 @@ class WPBakery_Uncode_MCP_Change_Log {
 				'id'    => (string) $id,
 				'label' => self::cut( (string) $change['label'] )['text'],
 			);
-			$changes[] = $row + ( self::is_secret( (string) $id )
+			$changes[] = $row + ( self::is_secret( $id . ' ' . $change['label'] )
 				? array( 'hidden' => true )
 				: array(
 					'old' => self::value( $change['old'] ),
@@ -187,6 +192,10 @@ class WPBakery_Uncode_MCP_Change_Log {
 			}
 		}
 		$wpdb->suppress_errors( $quiet );
+		if ( ! $saved ) {
+			// The table may be gone, for example after a partial restore. Check it on the next load.
+			delete_option( self::VERSION_OPTION );
+		}
 		return (bool) $saved;
 	}
 

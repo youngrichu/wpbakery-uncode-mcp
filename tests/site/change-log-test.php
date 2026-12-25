@@ -44,7 +44,8 @@ $run( 'undo-last-publish', array( 'post_id' => $id ) );
 mcp_check( 'undoing', 7 === $count() && 'undone' === $last()['result'], $last() );
 
 // Theme settings.
-$before = get_option( 'uncode' );
+$original = get_option( 'uncode' );
+$before   = $original;
 unset( $before['_uncode_menu_font_size'] );
 update_option( 'uncode', $before );
 $default = (string) ( ( new WPBakery_Uncode_MCP_Theme_Settings() )->schema()['_uncode_menu_font_size']['std'] ?? '' );
@@ -61,7 +62,7 @@ $new = $last()['details']['changes'][0]['new'];
 mcp_check( 'long values are cut', 9 === $count() && 200 === mb_strlen( $new['text'] ) && $new['length'] > 700, $new );
 $run( 'restore-last-snapshot', array() );
 mcp_check( 'restoring', 10 === $count() && 'restored' === $last()['result'], $last() );
-update_option( 'uncode', $before );
+update_option( 'uncode', $original );
 
 // Secrets, a failure after a change, and a missing table.
 $L::run( 'x', static function () use ( $L ) {
@@ -81,6 +82,14 @@ $wpdb->prefix = 'gone_';
 $r = $edit( 'No table' );
 mcp_check( 'without a table the edit still works and says so', ! is_wp_error( $r ) && true === $r['success'] && false === ( $r['change_logged'] ?? null ) && $has( get_post( $id )->post_content, 'No table' ), $r );
 $wpdb->prefix = $prefix;
+mcp_check( 'the table is checked again on the next load', false === get_option( $L::VERSION_OPTION ) );
+$L::install();
+mcp_check( 'and keeps its entries', $L::VERSION === get_option( $L::VERSION_OPTION ) && $L::count() > 0 );
+$L::run( 'x', static function () use ( $L ) {
+	$L::note_settings( 'theme', array( 'maps' => array( 'label' => 'API Key', 'old' => '', 'new' => 'abc' ) ), 'live' );
+	return array();
+}, array() );
+mcp_check( 'a secret-looking label hides the value too', true === $last()['details']['changes'][0]['hidden'] );
 
 for ( $i = 0; $i < 505; $i++ ) {
 	$L::run( 'x', static function () use ( $L, $i ) {
